@@ -1,0 +1,23 @@
+name: macOS
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'mac/**'
+      - '.github/workflows/macos.yml'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: bash mac/build.sh
+      - run: bin/RMH.app/Contents/MacOS/RMH --test
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RMH-macOS
+          path: bin/RMH.zip
