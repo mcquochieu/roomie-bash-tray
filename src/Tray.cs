@@ -21,7 +21,15 @@ class Helper:ApplicationContext {
  bool busy;
  ToolStripMenuItem codex=new ToolStripMenuItem();
  volatile bool CodexOn;
- void SetCodex(bool enable){ CodexOn=enable; }
+ volatile string taskNote="Codex Task • Chưa bật từ khi mở RMH";
+ ToolStripMenuItem details=new ToolStripMenuItem();
+ volatile A pending;
+ string TimeNote(string text){return DateTime.Now.ToString("HH:mm:ss")+" • "+text;}
+ void SetCodex(bool enable){
+     CodexOn=enable;
+     pending=null;
+     taskNote=TimeNote(enable?"Chờ một Codex Task":"Đã hủy lượt chờ");
+ }
  int version;
  volatile int active;
  static A Find(A root,string name,ControlType type){
@@ -40,6 +48,18 @@ class Helper:ApplicationContext {
  }
  string Scan(int v){
  try{
+ if(v!=0 && pending!=null){
+     A button=pending;
+     try{
+         if(button!=null && !button.Current.IsOffscreen && button.Current.IsEnabled)
+             return "Đã gửi một lần, đang chờ nút biến mất. Không bấm lặp.";
+     }catch(ElementNotAvailableException){}
+     if(pending==button && button!=null){
+         pending=null;
+         taskNote=TimeNote("Đã gửi một lần, nút không còn khả dụng");
+         return "Codex Task • Đã kết thúc lượt.";
+     }
+ }
  foreach(Process p in Process.GetProcessesByName("DOHAGI TECH")){
  if(p.MainWindowHandle==IntPtr.Zero || !Valid(p))continue;
  A root=A.FromHandle(p.MainWindowHandle);
@@ -66,18 +86,14 @@ class Helper:ApplicationContext {
  if(last==id)return "Đã bấm, đang chờ yêu cầu đổi.";
  if((active==0?-1:active)!=v || (task?!CodexOn:active==0))return "Đã dừng";
  ((InvokePattern)pattern).Invoke();
- if(task)SetCodex(false);
+ if(task){
+     CodexOn=false;
+     pending=yes;
+     taskNote=TimeNote("Đã gửi một lần, chờ xác nhận từ giao diện");
+ }
  last=id;
  System.Threading.Interlocked.Increment(ref count);
- if(task){
-     for(int attempt=0;attempt<8;attempt++){
-         System.Threading.Thread.Sleep(150);
-         try{
-             if(yes.Current.IsOffscreen || !yes.Current.IsEnabled) return "Codex Task • Đã bấm một lần, đã tắt.";
-         }catch(ElementNotAvailableException){return "Codex Task • Đã bấm một lần, đã tắt.";}
-     }
-     return "Codex Task • Đã gửi một lần, nút vẫn hiện. Hãy kiểm tra.";
- }
+ if(task)return "Codex Task • Đã gửi thao tác. Đang kiểm tra nút.";
  return "Đã gửi thao tác Cho phép lúc "+DateTime.Now.ToString("HH:mm:ss");
  }
  return "Chưa nhận diện chắc chắn yêu cầu. Bỏ qua.";
@@ -88,16 +104,17 @@ class Helper:ApplicationContext {
  
  void UpdateUI(string msg){
  bool on=active!=0;
- codex.Text=CodexOn?"Tắt tự duyệt Codex Task":"Bật tự duyệt Codex Task (1 lần)";
+ details.Text=taskNote;
+ codex.Text=pending!=null?"Hủy theo dõi thao tác vừa gửi":CodexOn?"Tắt tự duyệt Codex Task":"Bật tự duyệt Codex Task (1 lần)";
  tray.Icon=(on||CodexOn)?SystemIcons.Information:SystemIcons.Application;
- tray.Text="RMH • Bash "+(on?"BẬT":"TẮT")+" • Codex "+(CodexOn?"BẬT":"TẮT")+" • "+count+" lần";
+ tray.Text="RMH • Bash "+(on?"BẬT":"TẮT")+" • Codex "+(pending!=null?"KIỂM TRA":CodexOn?"CHỜ":"TẮT")+" • "+count+" lần";
  toggle.Text=on?"Tắt tự duyệt Bash":"Bật tự duyệt Bash";
  total.Text="Đã bấm Cho phép "+count+" lần";
  status.Text=msg;
  }
  void Save(){
  try{File.WriteAllText(state,(active!=0?"1":"0")+"\n"+count);}
- catch{SetCodex(false);active=0;UpdateUI("Không lưu được trạng thái, đã dừng.");}
+ catch{SetCodex(false);taskNote=TimeNote("Dừng do lỗi ghi tệp trạng thái");active=0;UpdateUI("Không lưu được trạng thái, đã dừng.");}
  }
  void Setup(bool silent){
  if(File.Exists(state))try{
@@ -121,14 +138,14 @@ class Helper:ApplicationContext {
  UpdateUI(active==0&&!CodexOn?"Đã tắt":"Đang kiểm tra…");Save();
  };
  codex.Click+=delegate{
-     if(CodexOn)SetCodex(false);
+     if(CodexOn||pending!=null)SetCodex(false);
      else {
-         if(MessageBox.Show("RMH sẽ chờ và bấm Cho phép một lần cho Codex Task tiếp theo, kể cả khi chuyển cuộc trò chuyện. Tác vụ có thể xóa tệp hoặc gửi dữ liệu. Bật ngay?","Codex Task",MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
+         if(MessageBox.Show("RMH sẽ chờ và bấm Cho phép một lần cho Codex Task tiếp theo, kể cả khi chuyển cuộc trò chuyện. Tác vụ có thể xóa tệp hoặc gửi dữ liệu. Bật ngay?","Codex Task",MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.Yes){taskNote=TimeNote("Chưa xác nhận bật Codex Task");UpdateUI("Đã hủy");return;}
          SetCodex(true);
      }
      UpdateUI(active!=0||CodexOn?"Đang kiểm tra…":"Đã tắt");
  };
- menu.Items.AddRange(new ToolStripItem[]{toggle,codex,total,status,new ToolStripSeparator(),startup});
+ menu.Items.AddRange(new ToolStripItem[]{toggle,codex,details,total,status,new ToolStripSeparator(),startup});
  menu.Items.Add("Tắt và thoát",null,delegate{SetCodex(false);active=0;Save();tray.Visible=false;tray.Dispose();ExitThread();});
  tray.ContextMenuStrip=menu;
  tray.MouseClick+=delegate(object sender,MouseEventArgs e){if(e.Button==MouseButtons.Left)menu.Show(Cursor.Position);};
@@ -137,7 +154,7 @@ class Helper:ApplicationContext {
  if(!silent)menu.Show(Cursor.Position);
  timer.Interval=1500;
  timer.Tick+=async delegate{
- if(busy||(active==0&&!CodexOn))return;
+ if(busy||(active==0&&!CodexOn&&pending==null))return;
  busy=true;int v=active==0?-1:active;long before=count;
  string msg=await Task.Run(()=>Scan(v));
  if((active==0?-1:active)==v || before!=count){
