@@ -18,6 +18,12 @@ class Helper:ApplicationContext {
  Timer timer=new Timer();
  
  bool busy;
+ ToolStripMenuItem codex=new ToolStripMenuItem();
+ long codexUntil;
+ bool CodexOn { get { return DateTime.UtcNow.Ticks<System.Threading.Interlocked.Read(ref codexUntil); } }
+ void SetCodex(bool enable){
+     System.Threading.Interlocked.Exchange(ref codexUntil,enable?DateTime.UtcNow.AddMinutes(15).Ticks:0);
+ }
  int version;
  volatile int active;
  static A Find(A root,string name,ControlType type){
@@ -42,26 +48,31 @@ class Helper:ApplicationContext {
  A yes=Find(root,"Cho phép",ControlType.Button);
  if(yes==null)last="";
  if(yes==null)return "Đang chờ nút Cho phép trong RoomieHome…";
- if(Find(root,"Em xin phép dùng Codex Task",ControlType.Text)!=null)
- return "Codex Task cần duyệt thủ công. RMH chỉ tự duyệt Bash.";
  A card=yes;
  for(int i=0;i<6;i++){
  card=TreeWalker.RawViewWalker.GetParent(card);
  if(card==null || card.Equals(root) || card.Current.ControlType==ControlType.Document)break;
- if(Find(card,"Từ chối",ControlType.Button)==null || Find(card,"Em xin phép dùng Bash",ControlType.Text)==null)continue;
+ if(Find(card,"Từ chối",ControlType.Button)==null)continue;
+ bool task=Find(card,"Em xin phép dùng Codex Task",ControlType.Text)!=null;
+ bool bash=Find(card,"Em xin phép dùng Bash",ControlType.Text)!=null;
+ if(!task && !bash)continue;
+ if(task && bash)return "Có nhiều loại yêu cầu. Bỏ qua.";
+ string kind=task?"Codex Task":"Bash";
+ if(v==0)return "Nhận diện "+kind+" (chỉ kiểm tra).";
+ if(task?!CodexOn:active==0)return kind+" đang tắt. Cần duyệt thủ công.";
  if(!yes.Current.IsEnabled || yes.Current.IsOffscreen || !Valid(p))break;
  object pattern;
  if(!yes.TryGetCurrentPattern(InvokePattern.Pattern,out pattern))break;
- if(v==0 || active!=v)return "Đã nhận diện yêu cầu Bash.";
- string id=p.Id+":"+string.Join(".",yes.GetRuntimeId());
+ 
+ string id=kind+p.Id+":"+string.Join(".",yes.GetRuntimeId());
  if(last==id)return "Đã bấm, đang chờ yêu cầu đổi.";
- if(active!=v)return "Đã dừng";
+ if((active==0?-1:active)!=v || (task?!CodexOn:active==0))return "Đã dừng";
  ((InvokePattern)pattern).Invoke();
  last=id;
  System.Threading.Interlocked.Increment(ref count);
  return "Đã gửi thao tác Cho phép lúc "+DateTime.Now.ToString("HH:mm:ss");
  }
- return "Chưa nhận diện chắc chắn yêu cầu Bash. Bỏ qua.";
+ return "Chưa nhận diện chắc chắn yêu cầu. Bỏ qua.";
  }
  return "Chưa thấy cửa sổ RoomieHome.";
  }catch{return "Không đọc được giao diện. Sẽ thử lại.";}
@@ -69,15 +80,16 @@ class Helper:ApplicationContext {
  
  void UpdateUI(string msg){
  bool on=active!=0;
- tray.Icon=on?SystemIcons.Information:SystemIcons.Application;
- tray.Text="RMH • "+(on?"BẬT":"TẮT")+" • Đã bấm Cho phép "+count+" lần";
+ codex.Text=CodexOn?"Tắt tự duyệt Codex Task":"Bật tự duyệt Codex Task (15 phút)";
+ tray.Icon=(on||CodexOn)?SystemIcons.Information:SystemIcons.Application;
+ tray.Text="RMH • Bash "+(on?"BẬT":"TẮT")+" • Codex "+(CodexOn?"BẬT":"TẮT")+" • "+count+" lần";
  toggle.Text=on?"Tắt tự duyệt Bash":"Bật tự duyệt Bash";
  total.Text="Đã bấm Cho phép "+count+" lần";
  status.Text=msg;
  }
  void Save(){
  try{File.WriteAllText(state,(active!=0?"1":"0")+"\n"+count);}
- catch{active=0;UpdateUI("Không lưu được trạng thái, đã dừng.");}
+ catch{SetCodex(false);active=0;UpdateUI("Không lưu được trạng thái, đã dừng.");}
  }
  void Setup(bool silent){
  if(File.Exists(state))try{
@@ -98,10 +110,18 @@ class Helper:ApplicationContext {
  if(MessageBox.Show("Tự bấm Cho phép cho mọi yêu cầu Bash nhận diện được, kể cả lệnh xoá tệp hoặc gửi dữ liệu. Chế độ này được nhớ khi mở lại, cho đến khi anh tắt. Bật ngay?","RoomieBash",MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
  active=++version;
  }
- UpdateUI(active==0?"Đã tắt":"Đang kiểm tra…");Save();
+ UpdateUI(active==0&&!CodexOn?"Đã tắt":"Đang kiểm tra…");Save();
  };
- menu.Items.AddRange(new ToolStripItem[]{toggle,total,status,new ToolStripSeparator(),startup});
- menu.Items.Add("Tắt và thoát",null,delegate{active=0;Save();tray.Visible=false;tray.Dispose();ExitThread();});
+ codex.Click+=delegate{
+     if(CodexOn)SetCodex(false);
+     else {
+         if(MessageBox.Show("Trong 15 phút, RMH sẽ tự bấm Cho phép mọi Codex Task hiển thị, kể cả khi chuyển cuộc trò chuyện. Tác vụ có thể xóa tệp hoặc gửi dữ liệu. Bật ngay?","Codex Task",MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
+         SetCodex(true);
+     }
+     UpdateUI(active!=0||CodexOn?"Đang kiểm tra…":"Đã tắt");
+ };
+ menu.Items.AddRange(new ToolStripItem[]{toggle,codex,total,status,new ToolStripSeparator(),startup});
+ menu.Items.Add("Tắt và thoát",null,delegate{SetCodex(false);active=0;Save();tray.Visible=false;tray.Dispose();ExitThread();});
  tray.ContextMenuStrip=menu;
  tray.MouseClick+=delegate(object sender,MouseEventArgs e){if(e.Button==MouseButtons.Left)menu.Show(Cursor.Position);};
  UpdateUI(active==0?"Đã tắt":"Đang kiểm tra…");
@@ -109,10 +129,14 @@ class Helper:ApplicationContext {
  if(!silent)menu.Show(Cursor.Position);
  timer.Interval=1500;
  timer.Tick+=async delegate{
- if(busy||active==0)return;
- busy=true;int v=active;long before=count;
+ if(!CodexOn && System.Threading.Interlocked.Read(ref codexUntil)!=0){
+     SetCodex(false);
+     UpdateUI("Đã hết 15 phút tự duyệt Codex Task.");
+ }
+ if(busy||(active==0&&!CodexOn))return;
+ busy=true;int v=active==0?-1:active;long before=count;
  string msg=await Task.Run(()=>Scan(v));
- if(active==v){
+ if((active==0?-1:active)==v){
  if(msg.StartsWith("Codex Task") && status.Text!=msg)
  tray.ShowBalloonTip(7000,"RoomieHome",msg,ToolTipIcon.Info);
  UpdateUI(msg);
