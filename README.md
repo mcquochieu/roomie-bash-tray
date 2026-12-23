@@ -13,7 +13,7 @@ Tiện ích Windows độc lập cho giao diện RoomieHome tiếng Việt. Dùn
 
 ## Codex Task
 
-Trong menu RMH, chọn **Bật tự duyệt Codex Task (15 phút)** và xác nhận. Chọn **Tắt tự duyệt Codex Task** để dừng sớm. Chế độ này mặc định tắt, tự hết hạn và không được lưu khi thoát. Cài đặt Bash độc lập.
+Trong menu RMH, chọn **Bật tự duyệt Codex Task (5 giây)** và xác nhận. Chọn **Tắt tự duyệt Codex Task** để dừng sớm. Chế độ này mặc định tắt, tự tắt 5 giây sau khi xác nhận và không được lưu khi thoát. Cài đặt Bash độc lập.
 
 Trong thời gian bật, mọi yêu cầu Codex Task nhận diện được trong cuộc trò chuyện hiển thị đều có thể được duyệt, kể cả sau khi chuyển dự án. Tác vụ có thể chạy ngoài cơ chế bảo vệ của RoomieHome, xoá tệp hoặc gửi dữ liệu. Bộ đếm gộp cả hai loại.
 
