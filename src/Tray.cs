@@ -16,13 +16,16 @@ class Helper:ApplicationContext {
  long count;
  string last="";
  Timer timer=new Timer();
+ Timer expiry=new Timer{Interval=5000};
  
  bool busy;
  ToolStripMenuItem codex=new ToolStripMenuItem();
  long codexUntil;
- bool CodexOn { get { return DateTime.UtcNow.Ticks<System.Threading.Interlocked.Read(ref codexUntil); } }
+ bool CodexOn { get { return Stopwatch.GetTimestamp()<System.Threading.Interlocked.Read(ref codexUntil); } }
  void SetCodex(bool enable){
-     System.Threading.Interlocked.Exchange(ref codexUntil,enable?DateTime.UtcNow.AddMinutes(15).Ticks:0);
+     expiry.Stop();
+     if(enable)expiry.Start();
+     System.Threading.Interlocked.Exchange(ref codexUntil,enable?Stopwatch.GetTimestamp()+5L*Stopwatch.Frequency:0);
  }
  int version;
  volatile int active;
@@ -80,7 +83,7 @@ class Helper:ApplicationContext {
  
  void UpdateUI(string msg){
  bool on=active!=0;
- codex.Text=CodexOn?"Tắt tự duyệt Codex Task":"Bật tự duyệt Codex Task (15 phút)";
+ codex.Text=CodexOn?"Tắt tự duyệt Codex Task":"Bật tự duyệt Codex Task (5 giây)";
  tray.Icon=(on||CodexOn)?SystemIcons.Information:SystemIcons.Application;
  tray.Text="RMH • Bash "+(on?"BẬT":"TẮT")+" • Codex "+(CodexOn?"BẬT":"TẮT")+" • "+count+" lần";
  toggle.Text=on?"Tắt tự duyệt Bash":"Bật tự duyệt Bash";
@@ -115,7 +118,7 @@ class Helper:ApplicationContext {
  codex.Click+=delegate{
      if(CodexOn)SetCodex(false);
      else {
-         if(MessageBox.Show("Trong 15 phút, RMH sẽ tự bấm Cho phép mọi Codex Task hiển thị, kể cả khi chuyển cuộc trò chuyện. Tác vụ có thể xóa tệp hoặc gửi dữ liệu. Bật ngay?","Codex Task",MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
+         if(MessageBox.Show("Trong 5 giây, RMH sẽ tự bấm Cho phép mọi Codex Task hiển thị, kể cả khi chuyển cuộc trò chuyện. Tác vụ có thể xóa tệp hoặc gửi dữ liệu. Bật ngay?","Codex Task",MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
          SetCodex(true);
      }
      UpdateUI(active!=0||CodexOn?"Đang kiểm tra…":"Đã tắt");
@@ -127,11 +130,17 @@ class Helper:ApplicationContext {
  UpdateUI(active==0?"Đã tắt":"Đang kiểm tra…");
  tray.Visible=true;
  if(!silent)menu.Show(Cursor.Position);
+ expiry.Tick+=delegate{
+     if(!CodexOn){
+         SetCodex(false);
+         UpdateUI("Đã hết 5 giây tự duyệt Codex Task.");
+     }
+ };
  timer.Interval=1500;
  timer.Tick+=async delegate{
  if(!CodexOn && System.Threading.Interlocked.Read(ref codexUntil)!=0){
      SetCodex(false);
-     UpdateUI("Đã hết 15 phút tự duyệt Codex Task.");
+     UpdateUI("Đã hết 5 giây tự duyệt Codex Task.");
  }
  if(busy||(active==0&&!CodexOn))return;
  busy=true;int v=active==0?-1:active;long before=count;
@@ -151,7 +160,7 @@ class Helper:ApplicationContext {
  Application.EnableVisualStyles();
  if(args.Length==1 && args[0]=="/test"){using(var output=new StreamWriter(Console.OpenStandardOutput(),new System.Text.UTF8Encoding(false)))output.WriteLine(new Helper().Scan(0));return;}
  using(var m=new System.Threading.Mutex(true,"RoomieHomeBashHelperLocal",out created)){
- if(!created){MessageBox.Show("Công cụ đã chạy. Xem khay hệ thống cạnh đồng hồ. Nếu bản 15 phút đang mở, hãy đóng bản đó trước.");return;}
+ if(!created){MessageBox.Show("Công cụ đã chạy. Xem khay hệ thống cạnh đồng hồ. Hãy đóng bản cũ trước.");return;}
  var h=new Helper();h.Setup(args.Length>0);Application.Run(h);
  }
  }
