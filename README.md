@@ -1,10 +1,16 @@
 # RoomieBash Tray
 
+**[Tải Windows (.exe)](https://github.com/mcquochieu/roomie-bash-tray/releases/download/v1.1.0/RoomieBashTray.exe)** · **[Tải macOS (.zip)](https://github.com/mcquochieu/roomie-bash-tray/releases/download/v1.1.0/RMH-macOS.zip)** · [Thông tin và SHA-256](https://github.com/mcquochieu/roomie-bash-tray/releases/tag/v1.1.0)
+
+Windows 64-bit có .NET Framework 4.8: thoát bản cũ, đặt tệp EXE vào thư mục có quyền ghi rồi mở. Nếu muốn giữ cài đặt Bash và bộ đếm, thay tệp cũ tại cùng vị trí. Mac: giải nén, kéo RMH.app vào Applications và làm theo bước 2 của mục macOS. Hai bản chưa có chữ ký thương mại. Không bỏ qua cảnh báo hệ thống nếu bạn chưa xác minh nguồn tải.
+
 Tiện ích độc lập cho RoomieHome tiếng Việt trên Windows và macOS (thử nghiệm).
 
 > **Cảnh báo** Khi bật, tiện ích chấp nhận mọi yêu cầu Bash nhận diện được, kể cả lệnh có thể xoá tệp hoặc gửi dữ liệu. Tiện ích không kiểm tra nội dung lệnh. Chỉ bật khi bạn tin tưởng nguồn lệnh.
 
 ## Windows
+
+Nếu muốn tự biên dịch hoặc dùng thêm RMHNotice, thực hiện các bước sau.
 
 1. Trên Windows 64-bit có .NET Framework 4.8 và trình biên dịch C#, tải mã nguồn và giải nén vào thư mục có quyền ghi.
 2. Mở PowerShell tại thư mục đó và chạy `.\build.ps1`.
@@ -16,6 +22,8 @@ Tiện ích độc lập cho RoomieHome tiếng Việt trên Windows và macOS (
 Trong menu RMH, chọn **Bật tự duyệt Codex Task (1 lần)** trên Windows hoặc **Codex Task • một lần** trên Mac và xác nhận. Công cụ chờ đến khi gửi được một lần bấm Cho phép, không có giới hạn 5 giây. Chọn lại để hủy. Thoát chương trình cũng hủy lượt chờ. Bash hoạt động độc lập và không tiêu lượt Codex Task.
 
 Lượt chờ áp dụng cho yêu cầu nhận diện được tiếp theo, kể cả khi bạn chuyển cuộc trò chuyện. Hãy hủy trước khi chuyển nếu cần. Tác vụ có thể xoá tệp hoặc gửi dữ liệu. Bộ đếm gộp cả hai loại. Hệ điều hành xác nhận gửi thao tác không có nghĩa tác vụ đã chạy xong. Nếu nút vẫn còn, hãy kiểm tra trước khi bật lại.
+
+Trên Windows, sau khi xác nhận bật, di chuột lên biểu tượng RMH để xem **CHỜ**. Khi đã gửi thao tác, **KIỂM TRA** nghĩa là RMH đang chờ nút biến mất hoặc bị vô hiệu hóa và không bấm lặp. Mở menu để xem lý do và thời điểm thay đổi gần nhất. Nếu nút vẫn còn, hãy kiểm tra trong RoomieHome. Chọn hủy theo dõi không thu hồi được thao tác đã gửi.
 
 ## macOS 12 trở lên (thử nghiệm)
 
