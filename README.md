@@ -17,6 +17,12 @@ Nếu muốn tự biên dịch hoặc dùng thêm RMHNotice, thực hiện các 
 3. Chạy `bin\RoomieBashTray.exe`. Bản mới mặc định tắt. Bấm biểu tượng RMH ở khay hệ thống để bật hoặc tắt. Di chuột lên biểu tượng để xem trạng thái.
 4. Tuỳ chọn chạy `bin\RMHNotice.exe` để theo dõi nhãn chờ duyệt ở danh sách cuộc trò chuyện. Chức năng này đang thử nghiệm và có thể bỏ sót dấu chấm màu không có nhãn.
 
+## Theo dõi khi chuyển cửa sổ trên Windows (1.2.1)
+
+Giữ cuộc trò chuyện cần duyệt mở, dùng Alt+Tab để chuyển sang ứng dụng khác. Không thu nhỏ RoomieHome. RMH kiểm tra định kỳ và lắng nghe thay đổi giao diện của tiến trình RoomieHome. Nếu có nhiều nút Cho phép, RMH bỏ qua để tránh chọn nhầm.
+
+Mở menu RMH để xem thời điểm và trạng thái ngay trước lần gửi gần nhất. “Gửi khi chạy nền” nghĩa là RoomieHome không ở phía trước khi RMH bắt đầu gửi thao tác. Dòng này không xác nhận lệnh đã chạy xong. Nếu ứng dụng chưa hiển thị nút cho Windows, RMH vẫn có thể phải đợi bạn mở lại cửa sổ. Hỗ trợ chạy nền còn thử nghiệm.
+
 ## Khóa màn hình và chế độ ngủ
 
 RMH thao tác trên giao diện đang hiển thị. Khi nhận được tín hiệu khóa, ngủ hoặc chuyển khỏi phiên làm việc, RMH tạm dừng quét và giữ các công tắc trong bộ nhớ. Khi mở khóa và trở về phiên, RMH quét lại nếu ứng dụng vẫn chạy. Không đảm bảo duyệt lúc máy khóa. Một yêu cầu còn mở có thể được duyệt sau khi bạn trở lại. Tiện ích không thay đổi cài đặt khóa máy. Trên Mac, việc nhận tín hiệu khóa còn phụ thuộc phiên bản macOS.
