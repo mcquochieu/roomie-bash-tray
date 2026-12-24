@@ -1,6 +1,6 @@
 # RoomieBash Tray
 
-**[Tải Windows (.exe)](https://github.com/mcquochieu/roomie-bash-tray/releases/download/v1.1.0/RoomieBashTray.exe)** · **[Tải macOS (.zip)](https://github.com/mcquochieu/roomie-bash-tray/releases/download/v1.1.0/RMH-macOS.zip)** · [Thông tin và SHA-256](https://github.com/mcquochieu/roomie-bash-tray/releases/tag/v1.1.0)
+**[Tải Windows (.exe)](https://github.com/mcquochieu/roomie-bash-tray/releases/latest/download/RoomieBashTray.exe)** · **[Tải macOS (.zip)](https://github.com/mcquochieu/roomie-bash-tray/releases/latest/download/RMH-macOS.zip)** · [Thông tin và SHA-256](https://github.com/mcquochieu/roomie-bash-tray/releases/latest)
 
 Windows 64-bit có .NET Framework 4.8: thoát bản cũ, đặt tệp EXE vào thư mục có quyền ghi rồi mở. Nếu muốn giữ cài đặt Bash và bộ đếm, thay tệp cũ tại cùng vị trí. Mac: giải nén, kéo RMH.app vào Applications và làm theo bước 2 của mục macOS. Hai bản chưa có chữ ký thương mại. Không bỏ qua cảnh báo hệ thống nếu bạn chưa xác minh nguồn tải.
 
@@ -17,13 +17,21 @@ Nếu muốn tự biên dịch hoặc dùng thêm RMHNotice, thực hiện các 
 3. Chạy `bin\RoomieBashTray.exe`. Bản mới mặc định tắt. Bấm biểu tượng RMH ở khay hệ thống để bật hoặc tắt. Di chuột lên biểu tượng để xem trạng thái.
 4. Tuỳ chọn chạy `bin\RMHNotice.exe` để theo dõi nhãn chờ duyệt ở danh sách cuộc trò chuyện. Chức năng này đang thử nghiệm và có thể bỏ sót dấu chấm màu không có nhãn.
 
+## Khóa màn hình và chế độ ngủ
+
+RMH thao tác trên giao diện đang hiển thị. Khi nhận được tín hiệu khóa, ngủ hoặc chuyển khỏi phiên làm việc, RMH tạm dừng quét và giữ các công tắc trong bộ nhớ. Khi mở khóa và trở về phiên, RMH quét lại nếu ứng dụng vẫn chạy. Không đảm bảo duyệt lúc máy khóa. Một yêu cầu còn mở có thể được duyệt sau khi bạn trở lại. Tiện ích không thay đổi cài đặt khóa máy. Trên Mac, việc nhận tín hiệu khóa còn phụ thuộc phiên bản macOS.
+
 ## Codex Task
+
+**Liên tục** · Chọn mục Codex Task liên tục và xác nhận để tự bấm mọi yêu cầu Codex Task nhận diện được, kể cả khi chuyển dự án. Chọn lại để tắt. Chế độ này mặc định tắt mỗi lần mở RMH. Không có thông báo nổi sau mỗi lần bấm. Kiểm tra trạng thái và bộ đếm trong menu. Trên Windows, menu tự đóng sau khoảng 8 giây không thao tác.
+
+**Một lần** · Tắt chế độ liên tục trước khi chọn chế độ này.
 
 Trong menu RMH, chọn **Bật tự duyệt Codex Task (1 lần)** trên Windows hoặc **Codex Task • một lần** trên Mac và xác nhận. Công cụ chờ đến khi gửi được một lần bấm Cho phép, không có giới hạn 5 giây. Chọn lại để hủy. Thoát chương trình cũng hủy lượt chờ. Bash hoạt động độc lập và không tiêu lượt Codex Task.
 
 Lượt chờ áp dụng cho yêu cầu nhận diện được tiếp theo, kể cả khi bạn chuyển cuộc trò chuyện. Hãy hủy trước khi chuyển nếu cần. Tác vụ có thể xoá tệp hoặc gửi dữ liệu. Bộ đếm gộp cả hai loại. Hệ điều hành xác nhận gửi thao tác không có nghĩa tác vụ đã chạy xong. Nếu nút vẫn còn, hãy kiểm tra trước khi bật lại.
 
-Trên Windows, sau khi xác nhận bật, di chuột lên biểu tượng RMH để xem **CHỜ**. Khi đã gửi thao tác, **KIỂM TRA** nghĩa là RMH đang chờ nút biến mất hoặc bị vô hiệu hóa và không bấm lặp. Mở menu để xem lý do và thời điểm thay đổi gần nhất. Nếu nút vẫn còn, hãy kiểm tra trong RoomieHome. Chọn hủy theo dõi không thu hồi được thao tác đã gửi.
+Trên Windows ở chế độ một lần, sau khi xác nhận bật, di chuột lên biểu tượng RMH để xem **CHỜ**. Khi đã gửi thao tác, **KIỂM TRA** nghĩa là RMH đang chờ nút biến mất hoặc bị vô hiệu hóa và không bấm lặp. Mở menu để xem lý do và thời điểm thay đổi gần nhất. Nếu nút vẫn còn, hãy kiểm tra trong RoomieHome. Chọn hủy theo dõi không thu hồi được thao tác đã gửi.
 
 ## macOS 12 trở lên (thử nghiệm)
 
