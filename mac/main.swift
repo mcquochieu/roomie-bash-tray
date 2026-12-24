@@ -4,8 +4,10 @@ import ApplicationServices
 struct Gate {
     var bash = false
     var task = false
+    var continuous = false
+    var paused = false
     mutating func sent(_ isTask: Bool) { if isTask { task = false } }
-    func allows(_ isTask: Bool) -> Bool { isTask ? task : bash }
+    func allows(_ isTask: Bool) -> Bool { !paused && (isTask ? (task || continuous) : bash) }
 }
 if CommandLine.arguments.contains("--test") {
     var g = Gate()
@@ -16,6 +18,15 @@ if CommandLine.arguments.contains("--test") {
     precondition(g.allows(true))
     g.sent(true)
     precondition(!g.allows(true) && g.allows(false))
+    g.continuous = true
+    g.sent(true)
+    precondition(g.allows(true))
+    g.paused = true
+    precondition(!g.allows(true) && !g.allows(false))
+    g.paused = false
+    precondition(g.allows(true))
+    g.continuous = false
+    precondition(!g.allows(true))
     exit(0)
 }
 
@@ -43,6 +54,26 @@ class Controller: NSObject {
     var count = UserDefaults.standard.integer(forKey:"clicks")
     var bashItem = NSMenuItem()
     var taskItem = NSMenuItem()
+    var repeatItem = NSMenuItem()
+    var locked = false
+    var inactive = false
+    var asleep = false
+    func syncPause() {
+        gate.paused = locked || inactive || asleep
+        refresh(gate.paused ? "Tạm dừng theo phiên máy" : "Đã trở lại phiên làm việc")
+    }
+    @objc func changed(_ note: Notification) {
+        switch note.name {
+        case NSWorkspace.sessionDidResignActiveNotification: inactive = true
+        case NSWorkspace.sessionDidBecomeActiveNotification: inactive = false
+        case NSWorkspace.willSleepNotification: asleep = true
+        case NSWorkspace.didWakeNotification: asleep = false
+        case Notification.Name("com.apple.screenIsLocked"): locked = true
+        case Notification.Name("com.apple.screenIsUnlocked"): locked = false
+        default: return
+        }
+        syncPause()
+    }
     func item(_ title: String, _ action: Selector) -> NSMenuItem {
         let i = menu.addItem(withTitle:title,action:action,keyEquivalent:"")
         i.target = self
@@ -51,6 +82,13 @@ class Controller: NSObject {
     override init() {
         super.init()
         menu.addItem(status)
+        for name in [NSWorkspace.sessionDidResignActiveNotification, NSWorkspace.sessionDidBecomeActiveNotification, NSWorkspace.willSleepNotification, NSWorkspace.didWakeNotification] {
+            NSWorkspace.shared.notificationCenter.addObserver(self,selector:#selector(changed(_:)),name:name,object:nil)
+        }
+        for name in ["com.apple.screenIsLocked","com.apple.screenIsUnlocked"] {
+            DistributedNotificationCenter.default().addObserver(self,selector:#selector(changed(_:)),name:Notification.Name(name),object:nil)
+        }
+        repeatItem = item("Codex Task • liên tục", #selector(toggleRepeat))
         _ = item("Chọn ứng dụng RoomieHome…", #selector(selectApp))
         taskItem = item("Codex Task • một lần", #selector(toggleTask))
         bashItem = item("Bash • liên tục", #selector(toggleBash))
@@ -61,9 +99,10 @@ class Controller: NSObject {
     }
     func refresh(_ text: String) {
         status.title = text + " • " + String(count) + " lần"
+        repeatItem.state = gate.continuous ? .on : .off
         taskItem.state = gate.task ? .on : .off
         bashItem.state = gate.bash ? .on : .off
-        bar.button?.title = gate.task ? "RMH ①" : (gate.bash ? "RMH B" : "RMH")
+        bar.button?.title = gate.paused ? "RMH ⏸" : gate.continuous ? "RMH ∞" : gate.task ? "RMH ①" : (gate.bash ? "RMH B" : "RMH")
     }
     @objc func quit() { NSApp.terminate(nil) }
     @objc func selectApp() {
@@ -73,20 +112,27 @@ class Controller: NSObject {
         if panel.runModal() == .OK, let url = panel.url {
             target = url.resolvingSymlinksInPath()
             gate = Gate()
+            syncPause()
             refresh(url.lastPathComponent)
         }
     }
-    func confirm(_ task: Bool) -> Bool {
+    func confirm(_ task: Bool, repeating: Bool = false) -> Bool {
         guard target != nil else { refresh("Hãy chọn RoomieHome"); return false }
         guard AXIsProcessTrusted() else { refresh("Cấp quyền Trợ năng cho RMH"); return false }
         let alert = NSAlert()
-        alert.messageText = task ? "Duyệt Codex Task tiếp theo một lần?" : "Tự duyệt Bash liên tục đến khi tắt?"
+        alert.messageText = repeating ? "Tự duyệt mọi Codex Task hiển thị đến khi tắt hoặc thoát RMH, kể cả khi chuyển dự án?" : task ? "Duyệt Codex Task tiếp theo một lần?" : "Tự duyệt Bash liên tục đến khi tắt?"
         alert.informativeText = "Tác vụ có thể xóa hoặc gửi dữ liệu. Chỉ bật khi tin tưởng cuộc trò chuyện."
         alert.addButton(withTitle:"Hủy")
         alert.addButton(withTitle:"Bật")
         return alert.runModal() == .alertSecondButtonReturn
     }
+    @objc func toggleRepeat() {
+        if gate.continuous { gate.continuous = false }
+        else if confirm(true, repeating:true) { gate.task = false; gate.continuous = true }
+        refresh(gate.continuous ? "Codex Task liên tục đang bật" : "Codex Task liên tục tắt")
+    }
     @objc func toggleTask() {
+        if gate.continuous { refresh("Tắt chế độ liên tục trước"); return }
         gate.task = !gate.task && confirm(true)
         refresh(gate.task ? "Chờ một Codex Task" : "Codex Task tắt")
     }
@@ -95,7 +141,7 @@ class Controller: NSObject {
         refresh(gate.bash ? "Bash bật" : "Bash tắt")
     }
     func scan() {
-        guard gate.task || gate.bash, let url = target else { return }
+        guard !gate.paused, gate.task || gate.continuous || gate.bash, let url = target else { return }
         guard let app = NSWorkspace.shared.runningApplications.first(where: {
             $0.bundleURL?.resolvingSymlinksInPath() == url
         }) else { refresh("Đang chờ RoomieHome"); return }
@@ -132,6 +178,9 @@ class Controller: NSObject {
         let (button,task) = matches[0]
         guard gate.allows(task), attr(button,"AXEnabled") as? Bool == true else { return }
         if let old = last, CFEqual(old,button) { return }
+        guard gate.allows(task), let session = CGSessionCopyCurrentDictionary() as? [String:Any],
+              session["CGSSessionScreenIsLocked"] as? Bool != true,
+              session[kCGSessionOnConsoleKey as String] as? Bool == true else { return }
         let result = AXUIElementPerformAction(button,"AXPress" as CFString)
         if result == .success {
             gate.sent(task)
