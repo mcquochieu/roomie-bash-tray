@@ -19,6 +19,30 @@ class Helper:ApplicationContext {
 
  
  bool busy;
+ volatile int watchedPid;
+ volatile string lastResult="Chưa gửi thao tác trong phiên này";
+ ToolStripMenuItem resultLine=new ToolStripMenuItem();
+ delegate void WinEvent(IntPtr hook,uint ev,IntPtr window,int obj,int child,uint thread,uint time);
+ [System.Runtime.InteropServices.DllImport("user32.dll")]
+ static extern IntPtr SetWinEventHook(uint first,uint last,IntPtr module,WinEvent callback,uint pid,uint tid,uint flags);
+ [System.Runtime.InteropServices.DllImport("user32.dll")]
+ static extern bool UnhookWinEvent(IntPtr handle);
+ WinEvent listener;
+ IntPtr hook;
+ bool changed;
+ int currentPid;
+ Stopwatch sinceScan=Stopwatch.StartNew();
+ void Listen(int pid){
+     if(currentPid==pid && (pid==0 || hook!=IntPtr.Zero))return;
+     if(hook!=IntPtr.Zero)UnhookWinEvent(hook);
+     currentPid=pid;
+     hook=IntPtr.Zero;
+     if(pid==0)return;
+     listener=delegate(IntPtr h,uint e,IntPtr w,int o,int c,uint t,uint ms){
+         if(!Paused && (e==0x8002 || e==0x8004))changed=true;
+     };
+     hook=SetWinEventHook(0x8002,0x8004,IntPtr.Zero,listener,(uint)pid,0,0);
+ }
  volatile bool locked;
  volatile bool disconnected;
  volatile bool asleep;
@@ -53,12 +77,29 @@ class Helper:ApplicationContext {
  }
  int version;
  volatile int active;
+ [System.Runtime.InteropServices.DllImport("user32.dll")]
+ static extern bool IsIconic(IntPtr h);
+ [System.Runtime.InteropServices.DllImport("user32.dll")]
+ static extern IntPtr GetForegroundWindow();
+ [ThreadStatic] static bool background;
+ [ThreadStatic] static System.Windows.Rect bounds;
+ static bool Usable(A item){
+     var r=item.Current.BoundingRectangle;
+     if(r.IsEmpty || r.Width<=0 || r.Height<=0)return false;
+     if(!item.Current.IsOffscreen)return true;
+     return background && bounds.Contains(r);
+ }
  static A Find(A root,string name,ControlType type){
+ bool duplicate;
+ return Find(root,name,type,out duplicate);
+ }
+ static A Find(A root,string name,ControlType type,out bool duplicate){
+ duplicate=false;
  var cond=new AndCondition(new PropertyCondition(A.NameProperty,name),new PropertyCondition(A.ControlTypeProperty,type));
  var nodes=root.FindAll(TreeScope.Descendants,cond);
  A hit=null;
- foreach(A n in nodes)if(!n.Current.IsOffscreen && !n.Current.BoundingRectangle.IsEmpty){
- if(hit!=null)return null;
+ foreach(A n in nodes)if(Usable(n)){
+ if(hit!=null){duplicate=true;return null;}
  hit=n;
  }
  return hit;
@@ -70,25 +111,26 @@ class Helper:ApplicationContext {
  string Scan(int v){
  try{
  if(Paused)return "Đang tạm dừng theo phiên Windows.";
- if(v!=0 && pending!=null){
-     A button=pending;
-     try{
-         if(button!=null && !button.Current.IsOffscreen && button.Current.IsEnabled)
-             return "Đã gửi một lần, đang chờ nút biến mất. Không bấm lặp.";
-     }catch(ElementNotAvailableException){}
-     if(pending==button && button!=null){
-         pending=null;
-         last="";
-         taskNote=TimeNote("Đã gửi một lần, nút không còn khả dụng");
-         return continuous?"Đang chờ Codex Task tiếp theo.":"Codex Task • Đã kết thúc lượt.";
-     }
- }
  foreach(Process p in Process.GetProcessesByName("DOHAGI TECH")){
  if(p.MainWindowHandle==IntPtr.Zero || !Valid(p))continue;
- A root=A.FromHandle(p.MainWindowHandle);
- A yes=Find(root,"Cho phép",ControlType.Button);
- if(yes==null)last="";
- if(yes==null)return "Đang chờ nút Cho phép trong RoomieHome…";
+ watchedPid=p.Id;
+ IntPtr hwnd=p.MainWindowHandle;
+ if(IsIconic(hwnd))return "RoomieHome đang thu nhỏ. Hãy mở cửa sổ rồi chuyển ứng dụng.";
+ A root=A.FromHandle(hwnd);
+ bounds=root.Current.BoundingRectangle;
+ background=GetForegroundWindow()!=hwnd && !root.Current.IsOffscreen;
+ string where=background?"Chạy nền • ":"";
+ bool duplicate;
+ A yes=Find(root,"Cho phép",ControlType.Button,out duplicate);
+ if(duplicate)return "Có nhiều nút Cho phép. Chỉ để một yêu cầu hiển thị.";
+
+ if(yes==null && pending!=null){
+     try{if(pending.Current.IsEnabled && !pending.Current.IsOffscreen)return "Không xác định được một nút duy nhất. Đang chờ.";}
+     catch(ElementNotAvailableException){}
+     pending=null;
+     taskNote=TimeNote("Nút cũ không còn hiển thị");
+ }
+ if(yes==null){last="";return where+"Đang chờ nút Cho phép trong RoomieHome…";}
  A card=yes;
  for(int i=0;i<6;i++){
  card=TreeWalker.RawViewWalker.GetParent(card);
@@ -100,15 +142,22 @@ class Helper:ApplicationContext {
  if(task && bash)return "Có nhiều loại yêu cầu. Bỏ qua.";
  string kind=task?"Codex Task":"Bash";
  if(v==0)return "Nhận diện "+kind+" (chỉ kiểm tra).";
+ string id=kind+p.Id+":"+string.Join(".",yes.GetRuntimeId());
+ if(last==id)return "Đang chờ yêu cầu mới. Không bấm lặp.";
+ if(pending!=null){
+     pending=null;
+     taskNote=TimeNote("Đã chuyển sang yêu cầu khác");
+ }
  if(task?!CodexOn:active==0)return kind+" đang tắt. Cần duyệt thủ công.";
- if(!yes.Current.IsEnabled || yes.Current.IsOffscreen || !Valid(p))break;
+ if(!yes.Current.IsEnabled || !Usable(yes) || !Valid(p) || p.MainWindowHandle!=hwnd || IsIconic(hwnd))break;
  object pattern;
  if(!yes.TryGetCurrentPattern(InvokePattern.Pattern,out pattern))break;
  
- string id=kind+p.Id+":"+string.Join(".",yes.GetRuntimeId());
- if(last==id)return "Đã bấm, đang chờ yêu cầu đổi.";
- if(Paused || (active==0?-1:active)!=v || (task?!CodexOn:active==0))return "Đã dừng";
+
+ if(IsIconic(hwnd) || Paused || (active==0?-1:active)!=v || (task?!CodexOn:active==0))return "Đã dừng";
+ bool wasBack=GetForegroundWindow()!=hwnd;
  ((InvokePattern)pattern).Invoke();
+ lastResult=TimeNote(kind+(wasBack?" • Gửi khi chạy nền":" • Gửi khi mở phía trước"));
  if(task){
      if(!continuous)CodexOn=false;
      pending=yes;
@@ -121,8 +170,9 @@ class Helper:ApplicationContext {
  }
  return "Chưa nhận diện chắc chắn yêu cầu. Bỏ qua.";
  }
+ watchedPid=0;
  return "Chưa thấy cửa sổ RoomieHome.";
- }catch{return "Không đọc được giao diện. Sẽ thử lại.";}
+ }catch(Exception ex){return "Giao diện thay đổi, thử lại • "+ex.HResult.ToString("X8");}
  }
  
  void UpdateUI(string msg){
@@ -131,6 +181,7 @@ class Helper:ApplicationContext {
  repeat.Text=continuous?"Tắt tự duyệt Codex Task liên tục":"Bật tự duyệt Codex Task liên tục";
  codex.Enabled=!continuous;
  details.Text=taskNote;
+ resultLine.Text=lastResult;
  codex.Text=continuous?"Codex Task (1 lần)":pending!=null?"Hủy theo dõi thao tác vừa gửi":CodexOn?"Tắt tự duyệt Codex Task":"Bật tự duyệt Codex Task (1 lần)";
  tray.Icon=(on||CodexOn)?SystemIcons.Information:SystemIcons.Application;
  tray.Text="RMH • Bash "+(on?"BẬT":"TẮT")+" • Codex "+(continuous?"LIÊN TỤC":pending!=null?"KIỂM TRA":CodexOn?"CHỜ":"TẮT")+" • "+count+" lần";
@@ -204,7 +255,7 @@ class Helper:ApplicationContext {
      }
      UpdateUI(continuous?"Đang chờ Codex Task":"Đã tắt Codex Task liên tục");
  };
- menu.Items.AddRange(new ToolStripItem[]{toggle,codex,repeat,details,total,status,new ToolStripSeparator(),startup});
+ menu.Items.AddRange(new ToolStripItem[]{toggle,codex,repeat,details,resultLine,total,status,new ToolStripSeparator(),startup});
  menu.Items.Add("Tắt và thoát",null,delegate{SetCodex(false);active=0;Save();tray.Visible=false;tray.Dispose();ExitThread();});
  ConfigureMenu();
  tray.ContextMenuStrip=menu;
@@ -212,17 +263,21 @@ class Helper:ApplicationContext {
  UpdateUI(active==0?"Đã tắt":"Đang kiểm tra…");
  tray.Visible=true;
  if(!silent)menu.Show(Cursor.Position);
- timer.Interval=3000;
+ Application.ApplicationExit+=delegate{Listen(0);};
+ timer.Interval=250;
  timer.Tick+=async delegate{
- timer.Interval=(CodexOn||pending!=null)?1500:3000;
- if(Paused||busy||(active==0&&!CodexOn&&pending==null))return;
+ if(Paused){status.Text="Tạm dừng khi khóa, ngủ hoặc ngắt phiên.";return;}
+ if(busy||(active==0&&!CodexOn&&pending==null))return;
+ if(sinceScan.ElapsedMilliseconds < (changed?850:1600))return;
+ changed=false;
  busy=true;int v=active==0?-1:active;long before=count;
+ try{
  string msg=await Task.Run(()=>Scan(v));
  if((active==0?-1:active)==v || before!=count){
- UpdateUI(msg);
+ UpdateUI(DateTime.Now.ToString("HH:mm:ss")+" • "+msg);
  }
  if(before!=count)Save();
- busy=false;
+ }finally{sinceScan.Restart();busy=false;Listen(watchedPid);}
  };
  timer.Start();
  }
