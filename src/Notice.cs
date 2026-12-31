@@ -14,7 +14,7 @@ class MonitorRMH:ApplicationContext{
  ToolStripMenuItem status=new ToolStripMenuItem();
  static string Scan(){
  foreach(var p in Process.GetProcessesByName("DOHAGI TECH")){
- if(p.MainWindowTitle!="RoomieHome — DOHAGI TECH" || !string.Equals(p.MainModule.FileName,System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),@"Programs\dohagi-tech\DOHAGI TECH.exe"),StringComparison.OrdinalIgnoreCase))continue;
+ if(!RoomieWindow.Valid(p))continue;
  var root=A.FromHandle(p.MainWindowHandle);
  var side=root.FindFirst(TreeScope.Descendants,new PropertyCondition(A.NameProperty,"Dự án và cuộc chat"));
  if(side==null)return null;
