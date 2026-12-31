@@ -8,8 +8,8 @@ using System.Diagnostics;
 using System.Windows.Forms;
 using System.Threading.Tasks;
 using System.Threading;
-[assembly:System.Reflection.AssemblyVersion("1.4.10.0")]
-[assembly:System.Reflection.AssemblyFileVersion("1.4.10.0")]
+[assembly:System.Reflection.AssemblyVersion("1.4.11.0")]
+[assembly:System.Reflection.AssemblyFileVersion("1.4.11.0")]
 
 internal sealed class ReleaseInfo {
     const string Repo="https://github.com/mcquochieu/roomie-bash-tray/releases/";
@@ -140,6 +140,7 @@ partial class Helper {
     }
     async Task Install(){
         if(closing || updating || checking || available==null)return;
+        if(resumeAt!=0||scheduling){MessageBox.Show("Hãy hủy hẹn hoặc chờ đến giờ bật lại trước khi cập nhật.","RMH");return;}
         autoPending=false;updating=true;RefreshHome();menu.Enabled=false;update.Enabled=false;update.Text="Đang tải và kiểm tra…";
         string exe=Application.ExecutablePath;
         string next=exe+"."+Guid.NewGuid().ToString("N")+".tmp";

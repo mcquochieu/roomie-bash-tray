@@ -69,7 +69,7 @@ partial class Helper {
         interactive=true;
         if(home==null){
             home=new Form{Text="RMH",Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath),StartPosition=FormStartPosition.CenterScreen,
-                AutoScaleMode=AutoScaleMode.Dpi,Font=new Font("Segoe UI",10),BackColor=Color.White,ClientSize=new Size(460,235),
+                AutoScaleMode=AutoScaleMode.Dpi,Font=new Font("Segoe UI",10),BackColor=Color.White,ClientSize=new Size(460,292),
                 FormBorderStyle=FormBorderStyle.FixedSingle,MaximizeBox=false};
             var title=new Label{Text="RMH    /    v"+ReleaseInfo.Current.ToString(3),Font=new Font("Segoe UI",14,FontStyle.Bold),ForeColor=Color.FromArgb(25,61,123)};
             title.SetBounds(24,16,410,36);
@@ -83,7 +83,10 @@ partial class Helper {
             var options=new Button{Text="Tùy chọn RMH"};
             options.SetBounds(258,169,178,44);
             options.Click+=delegate{if(!updating)menu.Show(options,new Point(0,options.Height));};
-            home.Controls.AddRange(new Control[]{title,caption,info,installButton,options});
+            scheduleButton=new Button{Text="Hẹn bật lại…"};
+            scheduleButton.SetBounds(24,225,412,42);
+            scheduleButton.Click+=delegate{PickTime();};
+            home.Controls.AddRange(new Control[]{title,caption,info,installButton,options,scheduleButton});
             home.FormClosing+=delegate(object s,FormClosingEventArgs e){
                 if(e.CloseReason==CloseReason.UserClosing&&!closing){e.Cancel=true;home.Hide();interactive=false;}
             };
@@ -99,5 +102,6 @@ partial class Helper {
         info.Text=available!=null?"RMH sẽ tự mở lại sau khi cập nhật. Các chế độ chỉ bật trong phiên sẽ tắt khi mở lại.":"Đóng cửa sổ này để tiếp tục chạy nền. Mở lại bằng biểu tượng RMH trên Desktop.";
         installButton.Text=updating?"Đang cập nhật…":available!=null?"Cập nhật ngay":"Kiểm tra cập nhật";
         installButton.Enabled=!updating&&!checking;
+        scheduleButton.Enabled=!updating;TimerDisplay();
     }
 }

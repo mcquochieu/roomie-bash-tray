@@ -102,5 +102,5 @@ partial class Helper {
         StartGuard();
         if(args.Length>0&&args[0]=="/updated")Recovery.Log("Đã cập nhật "+ReleaseInfo.Current.ToString(3));
     }
-    bool IdleForUpdate(){return !busy&&!Paused&&!closing&&!updating&&!checking&&!menu.Visible&&active==0&&!CodexOn&&!webOn&&!writeOn&&!editOn&&!readOn&&!fetchOn&&pending==null;}
+    bool IdleForUpdate(){return resumeAt==0&&!scheduling&&!busy&&!Paused&&!closing&&!updating&&!checking&&!menu.Visible&&active==0&&!CodexOn&&!webOn&&!writeOn&&!editOn&&!readOn&&!fetchOn&&pending==null;}
 }

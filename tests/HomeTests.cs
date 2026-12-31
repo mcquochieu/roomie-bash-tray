@@ -3,7 +3,27 @@ using System.IO;
 using System.Threading;
 using System.Windows.Forms;
 partial class Helper {
+ void VerifyTimer(){
+    long now=GetTickCount64();
+    SetAll(true);routeOn=allowMinimized=true;UpdateUI("test");
+    var wanted=CurrentModes();SetAll(false);
+    if(remembered!=wanted)throw new Exception("remember");
+    SetSchedule(wanted,15,now);
+    if(CurrentModes()!=0||IdleForUpdate()||ResumeDue(now+899999))throw new Exception("early");
+    locked=true;if(ResumeDue(now+900000))throw new Exception("locked");
+    locked=false;if(!ResumeDue(now+900001)||CurrentModes()!=wanted||ResumeDue(now+900002))throw new Exception("resume");
+    SetSchedule(ResumeMode.Read,5,now);CancelSchedule();
+    if(ResumeDue(now+300000)||CurrentModes()!=0)throw new Exception("cancel");
+    SetSchedule(ResumeMode.Read,1,now);SetSchedule(ResumeMode.Codex,2,now);
+    if(ResumeDue(now+60000)||!ResumeDue(now+120000)||CurrentModes()!=ResumeMode.Codex)throw new Exception("replace");
+    foreach(int n in new[]{90,15000,int.MaxValue}){
+       SetSchedule(ResumeMode.Read,n,now);
+       if(ResumeDue(now+n*60000L-1)||!ResumeDue(now+n*60000L)||CurrentModes()!=ResumeMode.Read)throw new Exception("long duration");
+    }
+    Console.WriteLine("PASS timer, lock, restore, cancel, reschedule");
+ }
  internal void VerifyHome(){
+    new Helper().VerifyTimer();
     string pref=Application.ExecutablePath+".delay";
     if(File.Exists(pref))File.Delete(pref);
     var g=DelayMenu();
@@ -34,9 +54,9 @@ partial class Helper {
     using(openRequest=new EventWaitHandle(false,EventResetMode.AutoReset,OpenName)){
        if(!SignalOpen()||!openRequest.WaitOne(500))throw new Exception("open");
     }
-    available=new ReleaseInfo{Version=new Version("1.4.11.0")};
+    available=new ReleaseInfo{Version=new Version("1.4.12.0")};
     ShowHome();Application.DoEvents();
-    if(!home.Visible||!caption.Text.Contains("1.4.11")||!installButton.Enabled||installButton.Text!="Cập nhật ngay")throw new Exception("UI");
+    if(!home.Visible||!caption.Text.Contains("1.4.12")||!installButton.Enabled||installButton.Text!="Cập nhật ngay")throw new Exception("UI");
     home.Close();if(home.Visible)throw new Exception("hide");
     ShowHome();if(!home.Visible)throw new Exception("reopen");
     home.Dispose();

@@ -1,6 +1,12 @@
 # RoomieBash Tray
 
-**Windows 1.4.10** · Mở RMH → Kiểm tra cập nhật → Cập nhật ngay. Máy mới tải [RMH-Setup.exe](https://github.com/mcquochieu/roomie-bash-tray/releases/latest/download/RMH-Setup.exe).
+**Windows 1.4.11** · Mở RMH → Kiểm tra cập nhật → Cập nhật ngay. Máy mới tải [RMH-Setup.exe](https://github.com/mcquochieu/roomie-bash-tray/releases/latest/download/RMH-Setup.exe).
+
+- Chọn **Hẹn bật lại** ngay trên cửa sổ RMH hoặc menu cạnh đồng hồ. Chọn 5, 15, 30, 60 phút hoặc nhập số phút mong muốn từ 1 phút, kể cả 90, 120 hoặc 15.000 phút. Kiểm tra các chế độ rồi nhấn **Đặt hẹn** để tạm dừng ngay. Nếu vừa tắt tất cả, RMH gợi ý lại các công cụ trong phiên.
+- Xem đếm ngược trong RMH. Mở **Tùy chọn RMH** để đổi giờ, bật lại ngay hoặc hủy hẹn và giữ tắt.
+- Đóng cửa sổ vẫn chạy nền. Thoát hẳn hoặc khởi động lại sẽ hủy lịch. Nếu đến giờ khi đang khóa Windows, RMH chờ mở khóa. Các quyền bật lại chỉ áp dụng trong phiên này. Chỉ chọn công cụ cho dự án tin cậy vì lệnh có thể sửa, xóa hoặc gửi dữ liệu.
+- Một số lượt thử với nhiều thẻ giả lập ghi nhận bấm lặp hoặc đổi tiêu điểm cửa sổ. Lượt kiểm thử cuối không bấm lặp. Chưa xác định nguyên nhân, cần theo dõi trên RoomieHome thật.
+- Đã thử bằng đồng hồ mô phỏng. Gói macOS giữ nguyên, chưa có hẹn giờ.
 
 - Thêm **WebFetch** vào **Bật tất cả** (7 chế độ). Có thể bật riêng trong Tùy chọn. WebFetch cho phép truy cập URL, kể cả địa chỉ có thông tin riêng tư. Chỉ bật trong dự án tin cậy.
 - Đã kiểm thử hai thẻ WebFetch cùng lúc trên giao diện mô phỏng. RMH chọn Cho phép từng lần và bỏ qua WebSearch khi chế độ đó tắt.

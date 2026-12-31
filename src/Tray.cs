@@ -284,11 +284,11 @@ partial class Helper:ApplicationContext {
  
 
  if(CardKind(card)!=kind || !OwnsButton(card,yes) || ButtonKey(yes)!=id)return "Yêu cầu vừa thay đổi. Bỏ qua.";
- if((visit!=null && (!routeOn || !StillIdle(hwnd,visit.Input))) || closing || IsIconic(hwnd)!=minimized || (minimized&&!allowMinimized) || Paused || (active==0?-1:active)!=v || (!ModeEnabled(kind)))return "Đã dừng";
+ if(scheduling || (visit!=null && (!routeOn || !StillIdle(hwnd,visit.Input))) || closing || IsIconic(hwnd)!=minimized || (minimized&&!allowMinimized) || Paused || (active==0?-1:active)!=v || (!ModeEnabled(kind)))return "Đã dừng";
  if(!Usable(yes) || yes.Current.Name!="Cho phép" || !yes.Current.IsEnabled)return "Nút đã thay đổi. Bỏ qua.";
  bool wasBack=GetForegroundWindow()!=hwnd;
  sentButtons.Add(id); // Do not repeat a request when the provider returns an ambiguous failure.
- invoking=true;try{if(closing)return "Đã dừng";((InvokePattern)pattern).Invoke();}catch{if(task&&!continuous)CodexOn=false;return "Chưa rõ kết quả. Kiểm tra thủ công, không bấm lại."; }finally{invoking=false;}
+ invoking=true;try{if(closing||scheduling)return "Đã dừng";((InvokePattern)pattern).Invoke();}catch{if(task&&!continuous)CodexOn=false;return "Chưa rõ kết quả. Kiểm tra thủ công, không bấm lại."; }finally{invoking=false;}
  lastResult=TimeNote(kind+(wasBack?" • Gửi khi chạy nền":" • Gửi khi mở phía trước"));
  if(task){
      if(!continuous)CodexOn=false;
@@ -309,6 +309,7 @@ partial class Helper:ApplicationContext {
  }
  
  void UpdateUI(string msg){
+ var snapshot=CurrentModes();if((snapshot&Tools)!=0)remembered=snapshot;
  bool on=active!=0;
  int enabled=(on?1:0)+(CodexOn?1:0)+(webOn?1:0)+(writeOn?1:0)+(editOn?1:0)+(readOn?1:0)+(fetchOn?1:0);
  allOn.Visible=!(enabled==7 && continuous);
@@ -336,7 +337,7 @@ partial class Helper:ApplicationContext {
  tray.Text="RMH • "+enabled+"/7 bật • "+count+" lần";
  toggle.Text=on?"Tắt tự duyệt Bash":"Bật tự duyệt Bash";
  total.Text="Đã bấm Cho phép "+count+" lần";
- status.Text=msg;
+ status.Text=msg;TimerDisplay();
  }
  void Save(){
  try{
@@ -346,7 +347,7 @@ partial class Helper:ApplicationContext {
          if(File.Exists(state))File.Replace(temp,state,null);else File.Move(temp,state);
      }finally{if(File.Exists(temp))File.Delete(temp);}
  }
- catch{fetchOn=readOn=editOn=writeOn=webOn=false;SetCodex(false);taskNote=TimeNote("Dừng do lỗi ghi tệp trạng thái");active=0;UpdateUI("Không lưu được trạng thái, đã dừng.");if(!closing)Warn("RMH đã dừng tự duyệt. Kiểm tra quyền ghi thư mục và dung lượng ổ đĩa.");}
+ catch{resumeAt=0;scheduled=0;fetchOn=readOn=editOn=writeOn=webOn=false;SetCodex(false);taskNote=TimeNote("Dừng do lỗi ghi tệp trạng thái");active=0;UpdateUI("Không lưu được trạng thái, đã dừng.");if(!closing)Warn("RMH đã dừng tự duyệt. Kiểm tra quyền ghi thư mục và dung lượng ổ đĩa.");}
  }
  void ConfigureMenu(){
      var idle=new Timer{Interval=8000};
@@ -454,6 +455,7 @@ partial class Helper:ApplicationContext {
  };
  modes.DropDownItems.AddRange(new ToolStripItem[]{toggle,codex,repeat,webItem,fetchItem,writeItem,editItem,readItem,minimizedItem,routeItem,DelayMenu(),new ToolStripSeparator(),startup});
  logMenu.DropDownItems.AddRange(new ToolStripItem[]{details,resultLine,status});
+ InitSchedule();
  menu.Items.AddRange(new ToolStripItem[]{allOn,allOff,modes,total,logMenu,new ToolStripSeparator()});
  var probe=new ToolStripMenuItem("Kiểm tra nhận diện sau 3 giây (không bấm)");
  probe.Click+=async delegate{
@@ -478,7 +480,9 @@ partial class Helper:ApplicationContext {
  Application.ApplicationExit+=delegate{Listen(0);};
  timer.Interval=250;
  timer.Tick+=async delegate{
+ if(scheduling)return;
  if(openRequest.WaitOne(0))OpenHome();
+ if(resumeAt!=0&&!ResumeDue(GetTickCount64())){TimerDisplay();return;}
  if(notifyLater&&!Paused&&!closing){notifyLater=false;ShowHome();}
  if(autoPending && available!=null && IdleForUpdate()){autoPending=false;await Install();return;}
  if(Paused){ObservePending(false);Observe(null,0);status.Text="Tạm dừng khi khóa, ngủ hoặc ngắt phiên.";return;}
@@ -647,7 +651,7 @@ partial class Helper {
              selected=row;
          }else if(mark==2&&dest==null)dest=row;
      }
-     if(!routeOn||closing||Paused||(active==0?-1:active)!=v||!StillIdle(hwnd,stamp))return "Dừng chuyển chat.";
+     if(!routeOn||closing||scheduling||Paused||(active==0?-1:active)!=v||!StillIdle(hwnd,stamp))return "Dừng chuyển chat.";
      if(trip==null){
          nextRoute=now+delayMs;
          if(selected==null)return "Không thấy dòng chat đang chọn. Kiểm tra thanh bên.";
@@ -666,5 +670,106 @@ partial class Helper {
      visit=null;nextRoute=Math.Max(nextRoute,now+(trip.Seen?delayMs:30000));
      if(original!=null&&OpenRow(original,hwnd,stamp,0))return "Đã gửi thao tác quay lại chat cũ.";
      return "Không xác định được chat cũ. Không chuyển.";
+ }
+}
+
+partial class Helper {
+ [Flags] enum ResumeMode { None=0,Bash=1,Codex=2,Search=4,Fetch=8,Write=16,Edit=32,Read=64,Repeat=128,Route=256,Minimized=512 }
+ const ResumeMode Tools=(ResumeMode)127;
+ ResumeMode remembered,scheduled;
+ long resumeAt;
+ volatile bool scheduling;
+ readonly ToolStripMenuItem scheduleItem=new ToolStripMenuItem("Hẹn bật lại…");
+ readonly ToolStripMenuItem cancelItem=new ToolStripMenuItem("Hủy hẹn và giữ tắt");
+ readonly ToolStripMenuItem resumeItem=new ToolStripMenuItem("Bật lại ngay");
+ Button scheduleButton;
+ [System.Runtime.InteropServices.DllImport("kernel32.dll")] static extern long GetTickCount64();
+ ResumeMode CurrentModes(){
+     return (active!=0?ResumeMode.Bash:0)|(CodexOn?ResumeMode.Codex:0)|
+        (CodexOn&&continuous?ResumeMode.Repeat:0)|(webOn?ResumeMode.Search:0)|
+        (fetchOn?ResumeMode.Fetch:0)|(writeOn?ResumeMode.Write:0)|(editOn?ResumeMode.Edit:0)|
+        (readOn?ResumeMode.Read:0)|(routeOn?ResumeMode.Route:0)|(allowMinimized?ResumeMode.Minimized:0);
+ }
+ void TimerDisplay(){
+     bool waiting=resumeAt!=0;
+     cancelItem.Visible=resumeItem.Visible=waiting;
+     allOn.Enabled=modes.Enabled=!waiting;
+     scheduleItem.Text=waiting?"Đổi giờ bật lại…":"Hẹn bật lại…";
+     if(scheduleButton!=null)scheduleButton.Text=scheduleItem.Text;
+     if(!waiting)return;
+     var left=TimeSpan.FromMilliseconds(Math.Max(0,resumeAt-GetTickCount64()));
+     string text=left.TotalSeconds<=0?"Đến giờ • chờ phiên sẵn sàng":"Bật lại lúc "+DateTime.Now.Add(left).ToString("dd/MM HH:mm:ss")+" • còn "+(int)left.TotalHours+"h "+left.ToString(@"mm\:ss");
+     tray.Text=text.Length<=57?"RMH • "+text:text;
+     resumeItem.Text="Bật lại ngay • "+text;
+     if(home!=null&&!home.IsDisposed)info.Text=text+"\nThoát RMH sẽ hủy hẹn.";
+ }
+ void SetSchedule(ResumeMode plan,int minutes,long now){
+     if((plan&Tools)==0 || minutes<1)throw new ArgumentOutOfRangeException();
+     scheduled=plan;remembered=plan;resumeAt=now+minutes*60000L;
+     visit=null;SetAll(false);Save();
+     RefreshHome();TimerDisplay();
+ }
+ void CancelSchedule(){
+     resumeAt=0;scheduled=0;
+     SetAll(false);UpdateUI("Đã hủy hẹn, tự duyệt vẫn tắt.");RefreshHome();TimerDisplay();
+ }
+ bool ResumeDue(long now){
+     if(resumeAt==0||now<resumeAt||Paused||busy||scheduling||closing||updating)return false;
+     var plan=scheduled;scheduled=0;resumeAt=0;
+     sessionBash=plan.HasFlag(ResumeMode.Bash);active=sessionBash?++version:0;
+     CodexOn=plan.HasFlag(ResumeMode.Codex);continuous=CodexOn&&plan.HasFlag(ResumeMode.Repeat);
+     webOn=plan.HasFlag(ResumeMode.Search);fetchOn=plan.HasFlag(ResumeMode.Fetch);
+     writeOn=plan.HasFlag(ResumeMode.Write);editOn=plan.HasFlag(ResumeMode.Edit);readOn=plan.HasFlag(ResumeMode.Read);
+     routeItem.Checked=routeOn=plan.HasFlag(ResumeMode.Route);
+     minimizedItem.Checked=allowMinimized=plan.HasFlag(ResumeMode.Minimized);
+     taskNote=TimeNote("Bật lại theo lịch");UpdateUI(taskNote);RefreshHome();TimerDisplay();
+     Recovery.Log("Bật lại theo lịch");return true;
+ }
+ void InitSchedule(){
+     menu.Items.Insert(0,scheduleItem);menu.Items.Insert(1,resumeItem);menu.Items.Insert(2,cancelItem);
+     scheduleItem.Click+=delegate{PickTime();};
+     cancelItem.Click+=delegate{CancelSchedule();};
+     resumeItem.Click+=delegate{if(!ResumeDue(long.MaxValue))MessageBox.Show("Chưa thể bật lại. Hãy thử khi phiên Windows sẵn sàng.","RMH");};
+     TimerDisplay();
+ }
+ void PickTime(){
+     if(scheduling||updating||closing)return;
+     if(invoking){MessageBox.Show("Đang gửi thao tác. Hãy thử lại sau khi hoàn tất.","RMH");return;}
+     scheduling=true;
+     try{
+         var initial=CurrentModes();
+         if(resumeAt!=0)initial=scheduled;
+         else if((initial&Tools)==0)initial=remembered&~(ResumeMode.Route|ResumeMode.Minimized);
+         using(var f=new Form{Text="RMH • Hẹn bật lại",StartPosition=FormStartPosition.CenterScreen,ClientSize=new Size(448,505),AutoScaleMode=AutoScaleMode.Dpi,Font=new Font("Segoe UI",10),FormBorderStyle=FormBorderStyle.FixedDialog,MinimizeBox=false,MaximizeBox=false}){
+             var minutes=new NumericUpDown{Minimum=1,Maximum=int.MaxValue,Value=15};
+             minutes.SetBounds(154,18,175,30);
+             f.Controls.Add(new Label{Text="Bật lại sau (phút)",Left=18,Top=21,Width=134});
+             f.Controls.Add(minutes);
+             int x=18;
+             foreach(int preset in new[]{5,15,30,60}){
+                 int n=preset;
+                 var b=new Button{Text=n+" phút",Left=x,Top=55,Width=96,Height=34};
+                 b.Click+=delegate{minutes.Value=n;};f.Controls.Add(b);x+=104;
+             }
+             f.Controls.Add(new Label{Text="Chế độ sẽ bật lại trong phiên này",Left=18,Top=101,Width=407});
+             var choices=new CheckedListBox{CheckOnClick=true,Left=18,Top=126,Width=410,Height=220,IntegralHeight=false};
+             string[] names={"Bash","Codex Task","WebSearch","WebFetch","Write","Edit","Read","Codex Task liên tục (cần chọn Codex Task)","Chuyển chat có chấm cam","Duyệt cả khi thu nhỏ"};
+             for(int i=0;i<names.Length;i++)choices.Items.Add(names[i],((int)initial&(1<<i))!=0);
+             f.Controls.Add(choices);
+             f.Controls.Add(new Label{Text="Đặt hẹn sẽ tạm dừng tự duyệt ngay. Khi bật lại, lệnh có thể đọc, sửa, xóa hoặc gửi dữ liệu. Chỉ chọn chế độ cho chat tin cậy. Thoát RMH sẽ hủy hẹn.",Left=18,Top=354,Width=410,Height=90});
+             var ok=new Button{Text="Đặt hẹn",Left=287,Top=448,Width=140,Height=38};
+             var back=new Button{Text="Quay lại",Left=145,Top=448,Width=133,Height=38,DialogResult=DialogResult.Cancel};
+             f.Controls.AddRange(new Control[]{back,ok});f.CancelButton=back;
+             ok.Click+=delegate{
+                 ResumeMode plan=0;foreach(int i in choices.CheckedIndices)plan|=(ResumeMode)(1<<i);
+                 if((plan&Tools)==0 || (plan.HasFlag(ResumeMode.Repeat)&&!plan.HasFlag(ResumeMode.Codex))){
+                     MessageBox.Show(f,"Chọn ít nhất một công cụ. Nếu muốn duyệt liên tục, chọn cả Codex Task.","RMH");return;
+                 }
+                 if(!closing&&!updating)SetSchedule(plan,(int)minutes.Value,GetTickCount64());
+                 f.Close();
+             };
+             f.ShowDialog();
+         }
+     }finally{scheduling=false;}
  }
 }
