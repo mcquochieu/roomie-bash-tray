@@ -1,0 +1,61 @@
+name: Publish RMH 1.2.2
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/release-1.2.2.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - shell: pwsh
+        run: |
+          & "$env:windir\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /codepage:65001 /out:TitleTests.exe tests\RoomieWindowTests.cs src\RoomieWindow.cs
+          if ($LASTEXITCODE) { throw 'Matcher test compilation failed' }
+          ./TitleTests.exe
+          if ($LASTEXITCODE) { throw 'Matcher tests failed' }
+          ./build.ps1
+          if (!(Test-Path bin/RoomieBashTray.exe)) { throw 'Missing Windows build' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RMH-Windows
+          path: bin/RoomieBashTray.exe
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: RMH-Windows
+      - uses: actions/download-artifact@v4
+        with:
+          name: RMH-macOS
+          run-id: 51506947811
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Verify and publish
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -eu
+          test -s RoomieBashTray.exe
+          unzip -t RMH.zip
+          mv RMH.zip RMH-macOS.zip
+          sha256sum RoomieBashTray.exe RMH-macOS.zip > SHA256SUMS.txt
+          cat > notes.md <<'EOF'
+          **Windows** · Nhận diện RoomieHome và Roomiehome không phân biệt hoa thường, hỗ trợ các biến thể dấu gạch và thư mục cài đặt thông dụng. Vẫn kiểm tra đúng DOHAGI TECH.exe. Đã kiểm tra 17 trường hợp. Gói macOS giữ nguyên.
+
+          **Windows** · Tải RoomieBashTray.exe, đóng bản cũ rồi chạy. Mở menu RMH ở khay hệ thống.
+          
+          **Mac Intel và Apple Silicon** · Giải nén RMH-macOS.zip, kéo RMH.app vào Applications và cấp quyền Trợ năng cho RMH. Chọn ứng dụng RoomieHome từ thanh menu. Bản thử nghiệm có chữ ký ad hoc, chưa được Apple công chứng. Nếu macOS chặn, có thể tự biên dịch từ mã nguồn.
+          
+          **Codex Task** có chế độ một lần và liên tục. Chế độ liên tục chỉ bật khi người dùng xác nhận, tắt khi thoát. RMH không hiện thông báo sau mỗi lần bấm. Khi nhận tín hiệu khóa màn hình, RMH tạm dừng và quét lại sau khi mở khóa. Không hỗ trợ bấm trong lúc máy khóa. **Bash** hoạt động liên tục khi bật. Các lệnh có thể xoá hoặc gửi dữ liệu. Chỉ bật trong cuộc trò chuyện tin cậy. Tiện ích không kiểm tra nội dung lệnh. Các tệp chưa có chữ ký nhà phát hành thương mại.
+          EOF
+          gh release create v1.2.2 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "RMH 1.2.2 · Windows và macOS" --notes-file notes.md RoomieBashTray.exe RMH-macOS.zip SHA256SUMS.txt
