@@ -8,6 +8,14 @@ Tiện ích độc lập cho RoomieHome tiếng Việt trên Windows và macOS (
 
 > **Cảnh báo** Khi bật, tiện ích chấp nhận mọi yêu cầu Bash nhận diện được, kể cả lệnh có thể xoá tệp hoặc gửi dữ liệu. Tiện ích không kiểm tra nội dung lệnh. Chỉ bật khi bạn tin tưởng nguồn lệnh.
 
+## Windows 1.3.0 · Cập nhật trong ứng dụng
+
+Tải EXE một lần từ đầu trang. Thoát bản cũ, đặt bản mới cùng tên vào thư mục cũ và giữ tệp .state nếu muốn giữ bộ đếm. Khi mở và mỗi 24 giờ, RMH kiểm tra GitHub Releases. Khi thấy **Cập nhật ngay**, bấm để tải, kiểm tra SHA-256 và phiên bản rồi khởi động lại. Có thể kiểm tra thủ công từ menu. Nếu máy chặn mạng, thử lại sau. Cần thư mục có quyền ghi.
+
+Tệp .previous là bản dự phòng. Nếu khởi động bản mới thất bại, RMH thử khôi phục bản trước. Nếu cần khôi phục thủ công, thoát RMH, giữ lại tệp .state, đổi tên EXE hiện tại và bỏ đuôi .previous khỏi bản dự phòng. Mã SHA-256 lấy từ cùng kho phát hành giúp phát hiện tệp hỏng, không thay thế chữ ký số. Chỉ dùng bản từ kho tin cậy. macOS vẫn cập nhật thủ công.
+
+**Bật tất cả** bật Bash, Codex Task liên tục, WebSearch và Write cho phiên này. Có thể bật riêng trong **Tùy chọn**. RMH bấm **Cho phép**, bỏ qua **Cho phép luôn**. Write có thể ghi đè tệp, WebSearch có thể gửi truy vấn ra ngoài. Sau khi khởi động lại, chỉ cài đặt Bash đã lưu riêng được khôi phục. Kiểm tra lại các công tắc trước khi dùng.
+
 ## Windows
 
 Nếu muốn tự biên dịch hoặc dùng thêm RMHNotice, thực hiện các bước sau.

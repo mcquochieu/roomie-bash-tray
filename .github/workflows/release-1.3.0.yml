@@ -1,0 +1,64 @@
+name: Publish RMH 1.3.0
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/release-1.3.0.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - shell: pwsh
+        run: |
+          & "$env:windir\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /codepage:65001 /out:TitleTests.exe tests\RoomieWindowTests.cs src\RoomieWindow.cs
+          if ($LASTEXITCODE) { throw 'Matcher test compilation failed' }
+          ./TitleTests.exe
+          if ($LASTEXITCODE) { throw 'Matcher tests failed' }
+          ./build.ps1
+          $f="$env:windir\Microsoft.NET\Framework64\v4.0.30319"
+          & "$f\csc.exe" /nologo /codepage:65001 /main:UpdateTests /out:bin\UpdateTests.exe /reference:"$f\WPF\UIAutomationClient.dll" /reference:"$f\WPF\UIAutomationTypes.dll" /reference:"$f\WPF\WindowsBase.dll" src\Tray.cs src\RoomieWindow.cs src\Updater.cs tests\UpdateTests.cs
+          if ($LASTEXITCODE) { throw 'Update test compilation failed' }
+          ./bin/UpdateTests.exe
+          if ($LASTEXITCODE) { throw 'Updater tests failed' }
+          if ([Reflection.AssemblyName]::GetAssemblyName((Resolve-Path bin/RoomieBashTray.exe).Path).Version.ToString(3) -ne "1.3.0") {throw "wrong version"}
+          if (!(Test-Path bin/RoomieBashTray.exe)) { throw 'Missing Windows build' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RMH-Windows
+          path: bin/RoomieBashTray.exe
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: RMH-Windows
+      - name: Verify and publish
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -eu
+          test -s RoomieBashTray.exe
+          gh release download v1.2.2 --repo "$GITHUB_REPOSITORY" -p RMH-macOS.zip -p SHA256SUMS.txt
+          grep ' RMH-macOS.zip$' SHA256SUMS.txt | sha256sum -c -
+          unzip -t RMH-macOS.zip
+          echo "1.3.0 $(sha256sum RoomieBashTray.exe | cut -d ' ' -f 1)" > windows-update.txt
+          sha256sum RoomieBashTray.exe RMH-macOS.zip > SHA256SUMS.txt
+          cat > notes.md <<'EOF'
+          **Windows 1.3.0** · Kiểm tra cập nhật khi mở và mỗi ngày. Bấm Cập nhật ngay để tải, kiểm tra và khởi động lại. Bản cũ hơn 1.3.0 cần tải thủ công lần này. Có thêm WebSearch, Write và Bật tất cả. Tác vụ có thể ghi đè tệp hoặc gửi truy vấn ra ngoài. Bản Mac giữ nguyên và cập nhật thủ công.
+
+          **Windows** · Tải RoomieBashTray.exe, đóng bản cũ rồi chạy. Mở menu RMH ở khay hệ thống.
+          
+          **Mac Intel và Apple Silicon** · Giải nén RMH-macOS.zip, kéo RMH.app vào Applications và cấp quyền Trợ năng cho RMH. Chọn ứng dụng RoomieHome từ thanh menu. Bản thử nghiệm có chữ ký ad hoc, chưa được Apple công chứng. Nếu macOS chặn, có thể tự biên dịch từ mã nguồn.
+          
+          **Codex Task** có chế độ một lần và liên tục. Chế độ liên tục chỉ bật khi người dùng xác nhận, tắt khi thoát. RMH không hiện thông báo sau mỗi lần bấm. Khi nhận tín hiệu khóa màn hình, RMH tạm dừng và quét lại sau khi mở khóa. Không hỗ trợ bấm trong lúc máy khóa. **Bash** hoạt động liên tục khi bật. Các lệnh có thể xoá hoặc gửi dữ liệu. Chỉ bật trong cuộc trò chuyện tin cậy. Tiện ích không kiểm tra nội dung lệnh. Các tệp chưa có chữ ký nhà phát hành thương mại.
+          EOF
+          gh release create v1.3.0 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "RMH 1.3.0 · Windows và macOS" --notes-file notes.md RoomieBashTray.exe RMH-macOS.zip SHA256SUMS.txt windows-update.txt
