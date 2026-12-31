@@ -6,7 +6,7 @@ Copy-Item src,build.ps1 $dir -Recurse
 Set-Location $dir
 (Get-Content src/Updater.cs -Raw).Replace('RoomieHomeBashHelperLocal',[guid]::NewGuid().ToString('N')).Replace('Application.Idle+=FirstCheck;','').Replace('daily.Start();','')|Set-Content src/Updater.cs -Encoding utf8NoBOM
 (Get-Content src/Alerts.cs -Raw).Replace('tray.ShowBalloonTip(10000,"RMH • Cần kiểm tra",text,ToolTipIcon.Warning);','')|Set-Content src/Alerts.cs -Encoding utf8NoBOM
-(Get-Content src/Tray.cs -Raw).Replace('>90000','>2500').Replace('tray.Visible=true;','tray.Visible=false;').Replace('string msg=await Task.Run(()=>Scan(v));','string msg=await Task.FromResult("fixture");').Replace('h.BeginHealth(args);Application.Run(h);','h.BeginHealth(args);if(args[0]=="/recovered"){File.WriteAllText(Application.ExecutablePath+".proof",h.active+" "+h.count+" "+h.IdleForUpdate());h.StopGuard();return;}h.busy=true;Application.Run(h);') |Set-Content src/Tray.cs -Encoding utf8NoBOM
+(Get-Content src/Tray.cs -Raw).Replace('InitHome(silent);','openRequest=new System.Threading.EventWaitHandle(false,System.Threading.EventResetMode.AutoReset);').Replace('>90000','>2500').Replace('tray.Visible=true;','tray.Visible=false;').Replace('string msg=await Task.Run(()=>Scan(v));','string msg=await Task.FromResult("fixture");').Replace('h.BeginHealth(args);Application.Run(h);','h.BeginHealth(args);if(args[0]=="/recovered"){File.WriteAllText(Application.ExecutablePath+".proof",h.active+" "+h.count+" "+h.IdleForUpdate());h.StopGuard();return;}h.busy=true;Application.Run(h);') |Set-Content src/Tray.cs -Encoding utf8NoBOM
 ./build.ps1
 $exe=(Resolve-Path bin/RoomieBashTray.exe).Path
 "1" |Set-Content "$exe.recover"

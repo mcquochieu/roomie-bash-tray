@@ -1,9 +1,13 @@
-RMH Windows 1.3.3 · Bản thử độc lập, .NET Framework 4.8
+**Máy Windows mới** · [Tải RMH-Setup.exe](https://github.com/mcquochieu/roomie-bash-tray/releases/latest/download/RMH-Setup.exe), mở một lần để cài vào %LOCALAPPDATA%\Programs\RMH. Biểu tượng RMH xuất hiện trên Desktop và trong Start. File RoomieBashTray.exe là bản chạy trực tiếp và dùng để cập nhật.
 
-Giải nén vào thư mục riêng có quyền ghi. Thoát RMH cũ bằng menu Tắt và thoát. Mở RoomieBashTray.exe mới. Thư mục riêng có bộ đếm riêng. Nếu muốn giữ bộ đếm, sau khi thoát bản cũ, sao chép RoomieBashTray.exe.state vào cạnh EXE mới. Không chạy hai bản cùng lúc.
+**Máy đã chạy 1.3.0 trở lên** · Chọn Kiểm tra cập nhật → mở lại menu → Cập nhật ngay. Bản 1.4.0 giữ vị trí tệp cũ và tạo lối tắt. Đừng xóa EXE đang dùng.
+
+**Từ 1.4.0** · Mở RMH trên Desktop để xem phiên bản và kiểm tra bản mới kể cả khi ứng dụng đang chạy nền. Bấm Cập nhật ngay để tải và mở lại. Đóng cửa sổ chính vẫn chạy nền. Các chế độ chỉ bật trong phiên sẽ tắt khi cập nhật. Nếu mất biểu tượng, chọn Tạo lại biểu tượng Desktop trong menu khay hệ thống.
+
+Có thêm nhận diện nhãn Chờ duyệt ở đầu cửa sổ, đã thử trên cửa sổ mô phỏng. Chỉ bật tự duyệt với nguồn tin cậy vì lệnh có thể xóa hoặc gửi dữ liệu. Tệp chưa có chữ ký nhà phát hành thương mại. Gói macOS giữ nguyên và vẫn cập nhật thủ công.
 
 1. Cạnh đồng hồ → RMH → Vận hành tự động → Tự phục hồi sau sự cố. Hai tiến trình cùng tên là bình thường. Dùng Tắt và thoát để dừng cả hai. Nếu đóng bằng Task Manager, bộ giám sát có thể mở lại RMH.
-2. Cùng menu → Tự cài bản mới khi các chế độ đã tắt. Chỉ bật khi tin tưởng kho github.com/mcquochieu/roomie-bash-tray. Kiểm tra lúc mở và mỗi ngày, thử lại sau 15 phút nếu lỗi mạng hai lần đầu. Chỉ nhận bản cao hơn 1.3.3. SHA-256 từ cùng kho không thay thế chữ ký số. Chờ khi tự duyệt đang bật. Có thể chọn Cập nhật ngay thủ công. Các chế độ chỉ bật trong phiên không được giữ khi khởi động lại.
+2. Cùng menu → Tự cài bản mới khi các chế độ đã tắt. Chỉ bật khi tin tưởng kho github.com/mcquochieu/roomie-bash-tray. Kiểm tra lúc mở và mỗi ngày, thử lại sau 15 phút nếu lỗi mạng hai lần đầu. Chỉ nhận bản cao hơn 1.4.0. SHA-256 từ cùng kho không thay thế chữ ký số. Chờ khi tự duyệt đang bật. Có thể chọn Cập nhật ngay thủ công. Các chế độ chỉ bật trong phiên không được giữ khi khởi động lại.
 3. Tùy chọn → Khởi động cùng Windows nếu muốn. Cảnh báo → Thử thông báo để kiểm tra Windows. Xem 12 dòng gần đây tại Vận hành tự động → Xem nhật ký. Tệp .health.log lưu cục bộ, xoay vòng sau 64 KiB, giữ một bản cũ.
 4. Sau sự cố, kiểm tra tác vụ trước khi bật lại tự duyệt. Không có kiểm tra nội dung lệnh. Có thể mất dữ liệu nếu tự duyệt tác vụ xóa hoặc gửi tệp. Không tự gửi lại thao tác chưa rõ kết quả.
 5. Cảnh báo sau 30 giây quét kẹt. Nếu bật phục hồi, sau 90 giây RMH thoát để bộ giám sát mở lại khi không đang gửi thao tác. Tối đa 3 lần liên tiếp, đặt lại sau phiên chạy 10 phút. Nếu giao diện chính treo cứng, cả hai tiến trình bị đóng, mất điện, hoặc đang gửi thao tác bị treo thì vẫn cần can thiệp. Khi khóa máy hoặc thu nhỏ RoomieHome, tự duyệt tạm dừng.

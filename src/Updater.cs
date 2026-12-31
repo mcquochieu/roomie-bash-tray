@@ -8,8 +8,8 @@ using System.Diagnostics;
 using System.Windows.Forms;
 using System.Threading.Tasks;
 using System.Threading;
-[assembly:System.Reflection.AssemblyVersion("1.3.3.0")]
-[assembly:System.Reflection.AssemblyFileVersion("1.3.3.0")]
+[assembly:System.Reflection.AssemblyVersion("1.4.0.0")]
+[assembly:System.Reflection.AssemblyFileVersion("1.4.0.0")]
 
 internal sealed class ReleaseInfo {
     const string Repo="https://github.com/mcquochieu/roomie-bash-tray/releases/";
@@ -97,7 +97,7 @@ partial class Helper {
     const string InstanceName="RoomieHomeBashHelperLocal";
     ToolStripMenuItem update=new ToolStripMenuItem();
     System.Windows.Forms.Timer daily=new System.Windows.Forms.Timer{Interval=86400000};
-    bool checking,updating;
+    bool checking,updating,notifyLater;
     ReleaseInfo available;
     string CheckTitle { get {return "Kiểm tra cập nhật • v"+ReleaseInfo.Current.ToString(3);} }
     void InitUpdates(){
@@ -117,7 +117,7 @@ partial class Helper {
     }
     async Task Check(bool manual){
         if(closing||checking||updating)return;
-        checking=true;update.Enabled=false;update.Text="Đang kiểm tra…";
+        checking=true;RefreshHome();update.Enabled=false;update.Text="Đang kiểm tra…";
         try{
             var info=await Task.Run(()=>ReleaseInfo.Latest());
             if(closing)return;
@@ -126,21 +126,21 @@ partial class Helper {
                 available=info;
                 autoPending=autoItem.Checked;
                 update.Text="Cập nhật ngay • v"+info.Version.ToString(3);
-                if(!manual && !(autoPending && active==0 && !CodexOn && !webOn && !writeOn))tray.ShowBalloonTip(6000,"Có bản RMH mới",update.Text+" trong menu RMH.",ToolTipIcon.Info);
+                if(manual || interactive || !autoPending){if(!Paused)ShowHome();else notifyLater=true;}
             }else{
-                available=null;update.Text=CheckTitle;
-                if(manual)MessageBox.Show("Đang dùng phiên bản mới nhất.","RMH");
+                available=null;notifyLater=false;update.Text=CheckTitle;
+                health="Đang dùng phiên bản mới nhất";if(manual&&!interactive)ShowHome();
             }
         }catch{
-            update.Text=available==null?CheckTitle:"Cập nhật ngay • v"+available.Version.ToString(3);
+            health="Không thể kết nối GitHub. Hãy thử lại.";update.Text=available==null?CheckTitle:"Cập nhật ngay • v"+available.Version.ToString(3);
             if(!manual && !closing)daily.Interval=++updateFailures<3?900000:86400000;
             if(!manual && !closing && updateFailures==3)Warn("Ba lần kiểm tra cập nhật thất bại. Kiểm tra mạng rồi chọn Kiểm tra cập nhật.");
-            if(manual)MessageBox.Show("Chưa kiểm tra được GitHub. Hãy thử lại sau.","RMH");
-        }finally{checking=false;update.Enabled=true;}
+            if(manual&&!interactive)ShowHome();
+        }finally{checking=false;update.Enabled=true;RefreshHome();}
     }
     async Task Install(){
         if(closing || updating || checking || available==null)return;
-        autoPending=false;updating=true;menu.Enabled=false;update.Enabled=false;update.Text="Đang tải và kiểm tra…";
+        autoPending=false;updating=true;RefreshHome();menu.Enabled=false;update.Enabled=false;update.Text="Đang tải và kiểm tra…";
         string exe=Application.ExecutablePath;
         string next=exe+"."+Guid.NewGuid().ToString("N")+".tmp";
         try{
@@ -170,8 +170,8 @@ partial class Helper {
             StopGuard();daily.Stop();timer.Stop();tray.Dispose();ExitThread();
         }catch(Exception e){
             tray.Visible=true;
-            available=null;update.Text=CheckTitle;
-            menu.Enabled=true;update.Enabled=true;updating=false;Recovery.Log("Lỗi cập nhật: "+e.GetType().Name);
+            available=null;notifyLater=false;update.Text=CheckTitle;
+            menu.Enabled=true;update.Enabled=true;updating=false;health="Cập nhật thất bại. Hãy thử lại.";RefreshHome();Recovery.Log("Lỗi cập nhật: "+e.GetType().Name);
             MessageBox.Show("Không cập nhật được. Kiểm tra kết nối và quyền ghi thư mục.\n"+e.Message,"RMH");
         }finally{
             try{if(File.Exists(next))File.Delete(next);}catch(IOException){}catch(UnauthorizedAccessException){}

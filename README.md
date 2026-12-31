@@ -1,26 +1,14 @@
 # RoomieBash Tray
 
-**[Tải Windows (.exe)](https://github.com/mcquochieu/roomie-bash-tray/releases/latest/download/RoomieBashTray.exe)** · **[Tải macOS (.zip)](https://github.com/mcquochieu/roomie-bash-tray/releases/latest/download/RMH-macOS.zip)** · [Thông tin và SHA-256](https://github.com/mcquochieu/roomie-bash-tray/releases/latest)
+**Máy Windows mới** · [Tải RMH-Setup.exe](https://github.com/mcquochieu/roomie-bash-tray/releases/latest/download/RMH-Setup.exe), mở một lần để cài vào %LOCALAPPDATA%\Programs\RMH. Biểu tượng RMH xuất hiện trên Desktop và trong Start. File RoomieBashTray.exe là bản chạy trực tiếp và dùng để cập nhật.
 
-Windows 64-bit có .NET Framework 4.8: thoát bản cũ, đặt tệp EXE vào thư mục có quyền ghi rồi mở. Nếu muốn giữ cài đặt Bash và bộ đếm, thay tệp cũ tại cùng vị trí. Mac: giải nén, kéo RMH.app vào Applications và làm theo bước 2 của mục macOS. Hai bản chưa có chữ ký thương mại. Không bỏ qua cảnh báo hệ thống nếu bạn chưa xác minh nguồn tải.
+**Máy đã chạy 1.3.0 trở lên** · Chọn Kiểm tra cập nhật → mở lại menu → Cập nhật ngay. Bản 1.4.0 giữ vị trí tệp cũ và tạo lối tắt. Đừng xóa EXE đang dùng.
 
-Tiện ích độc lập cho RoomieHome tiếng Việt trên Windows và macOS (thử nghiệm).
+**Từ 1.4.0** · Mở RMH trên Desktop để xem phiên bản và kiểm tra bản mới kể cả khi ứng dụng đang chạy nền. Bấm Cập nhật ngay để tải và mở lại. Đóng cửa sổ chính vẫn chạy nền. Các chế độ chỉ bật trong phiên sẽ tắt khi cập nhật. Nếu mất biểu tượng, chọn Tạo lại biểu tượng Desktop trong menu khay hệ thống.
 
-> **Cảnh báo** Khi bật, tiện ích chấp nhận mọi yêu cầu Bash nhận diện được, kể cả lệnh có thể xoá tệp hoặc gửi dữ liệu. Tiện ích không kiểm tra nội dung lệnh. Chỉ bật khi bạn tin tưởng nguồn lệnh.
+Có thêm nhận diện nhãn Chờ duyệt ở đầu cửa sổ, đã thử trên cửa sổ mô phỏng. Chỉ bật tự duyệt với nguồn tin cậy vì lệnh có thể xóa hoặc gửi dữ liệu. Tệp chưa có chữ ký nhà phát hành thương mại. Gói macOS giữ nguyên và vẫn cập nhật thủ công.
 
-## Windows 1.3.3 · Cập nhật trong ứng dụng
-
-**Windows 1.3.3** · Từ 1.3.0 trở lên, mở menu RMH cạnh đồng hồ → Kiểm tra cập nhật → mở lại menu → Cập nhật ngay. RoomieBashTray.exe là ứng dụng chạy trực tiếp. Nếu cài mới, lưu vào thư mục cố định có quyền ghi.
-
-Trong **Vận hành tự động**, bật riêng từng tùy chọn nếu cần. Tự phục hồi mở lại RMH khi thoát bất ngờ hoặc quét kẹt hơn 90 giây nếu giao diện còn phản hồi và không đang gửi thao tác. Sau phục hồi, tự duyệt tắt để người dùng kiểm tra. Tự cài bản mới chỉ chạy khi các chế độ duyệt đã tắt và không còn yêu cầu đang theo dõi. Có cảnh báo và nhật ký cục bộ.
-
-**macOS** giữ nguyên gói thử nghiệm, cập nhật thủ công. Các tệp chưa có chữ ký nhà phát hành thương mại. Chỉ bật tự duyệt trong môi trường tin cậy vì RMH không kiểm tra nội dung lệnh, có thể cho phép xóa hoặc gửi dữ liệu.
-
-[Xem hướng dẫn vận hành](HUONG-DAN.txt)
-
-Từ bản 1.3.0, mở menu RMH cạnh đồng hồ, chọn **Kiểm tra cập nhật**, mở lại menu rồi chọn **Cập nhật ngay**. Bản 1.3.1 giảm số lần quét khi chờ, bỏ qua hộp thoại có nhiều tiêu đề và giới hạn thời gian chờ khi khởi động bản cập nhật.
-
-Tải EXE một lần từ đầu trang. Thoát bản cũ, đặt bản mới cùng tên vào thư mục cũ và giữ tệp .state nếu muốn giữ bộ đếm. Khi mở và mỗi 24 giờ, RMH kiểm tra GitHub Releases. Khi thấy **Cập nhật ngay**, bấm để tải, kiểm tra SHA-256 và phiên bản rồi khởi động lại. Có thể kiểm tra thủ công từ menu. Nếu máy chặn mạng, thử lại sau. Cần thư mục có quyền ghi.
+[Tải macOS](https://github.com/mcquochieu/roomie-bash-tray/releases/latest/download/RMH-macOS.zip) · [Hướng dẫn](HUONG-DAN.txt)
 
 Tệp .previous là bản dự phòng. Nếu khởi động bản mới thất bại, RMH thử khôi phục bản trước. Nếu cần khôi phục thủ công, thoát RMH, giữ lại tệp .state, đổi tên EXE hiện tại và bỏ đuôi .previous khỏi bản dự phòng. Mã SHA-256 lấy từ cùng kho phát hành giúp phát hiện tệp hỏng, không thay thế chữ ký số. Chỉ dùng bản từ kho tin cậy. macOS vẫn cập nhật thủ công.
 
