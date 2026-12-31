@@ -35,3 +35,6 @@ Dừng nếu sai quyền, sai đích, mất dữ liệu, lỗi cài đặt, khô
 - Tình huống, bước thực hiện, kết quả mong đợi, thực tế, trạng thái, tệp bằng chứng
 - Lỗi còn lại, người xử lý, điều kiện kiểm tra lại và phương án quay về
 - Quyết định phát hành, phạm vi người dùng, lịch hậu kiểm
+
+## Hoàn tất thay đổi RMH
+Sau mỗi lần hoàn tất thay đổi RMH, chủ động đẩy mã nguồn liên quan lên GitHub. Với thay đổi ứng dụng đã qua kiểm thử, tăng phiên bản, phát hành GitHub Release mới nhất kèm bộ cài, tệp cập nhật và mã SHA-256. Kiểm tra lại đường tải công khai bằng trình cập nhật phiên bản trước rồi báo kết quả. Nếu có lỗi chặn phát hành, báo rõ tình trạng và giữ kênh ổn định ở phiên bản hoạt động.

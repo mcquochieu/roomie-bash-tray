@@ -1,6 +1,10 @@
 # RoomieBash Tray
 
-**Windows 1.4.9** · Mở RMH → Kiểm tra cập nhật → Cập nhật ngay. Nếu đang dùng 1.3.x, mở lại menu sau khi kiểm tra. Máy mới tải [RMH-Setup.exe](https://github.com/mcquochieu/roomie-bash-tray/releases/latest/download/RMH-Setup.exe).
+**Windows 1.4.10** · Mở RMH → Kiểm tra cập nhật → Cập nhật ngay. Máy mới tải [RMH-Setup.exe](https://github.com/mcquochieu/roomie-bash-tray/releases/latest/download/RMH-Setup.exe).
+
+- Thêm **WebFetch** vào **Bật tất cả** (7 chế độ). Có thể bật riêng trong Tùy chọn. WebFetch cho phép truy cập URL, kể cả địa chỉ có thông tin riêng tư. Chỉ bật trong dự án tin cậy.
+- Đã kiểm thử hai thẻ WebFetch cùng lúc trên giao diện mô phỏng. RMH chọn Cho phép từng lần và bỏ qua WebSearch khi chế độ đó tắt.
+- Chuyển chat vẫn là tính năng thử nghiệm, không có thay đổi trong bản này. Gói macOS giữ nguyên và cập nhật thủ công.
 
 - Chẩn đoán ngay trong RMH. Chọn **Tắt tất cả → Kiểm tra nhận diện sau 3 giây (không bấm)**. Đưa RoomieHome lên trước, để hiện cả dòng đang chọn và dòng có chấm cam. Không cần tải tiện ích riêng. Bổ sung nhận diện + Chat mới và xử lý tỷ lệ hiển thị Windows.
 - Thêm **Read** vào **Bật tất cả**. Trợ lý có thể đọc tệp riêng tư. Chỉ bật khi tin tưởng các dự án liên quan. Chuyển chat vẫn là tùy chọn thử nghiệm riêng.
