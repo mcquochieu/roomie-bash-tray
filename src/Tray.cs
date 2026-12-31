@@ -140,18 +140,16 @@ partial class Helper:ApplicationContext {
      new AndCondition(new PropertyCondition(A.ControlTypeProperty,ControlType.Text),new OrCondition(
          new PropertyCondition(A.NameProperty,Prefix+"Bash"),new PropertyCondition(A.NameProperty,Prefix+"Write"),new PropertyCondition(A.NameProperty,Prefix+"Edit"),new PropertyCondition(A.NameProperty,Prefix+"Read"),new PropertyCondition(A.NameProperty,Prefix+"WebFetch"),
          new PropertyCondition(A.NameProperty,Prefix+"Codex Task"),new PropertyCondition(A.NameProperty,Prefix+"WebSearch"))));
- readonly System.Collections.Generic.HashSet<string> sentButtons=new System.Collections.Generic.HashSet<string>();
+ // Keep UIA identities for this helper session. An incomplete scan is not proof of dismissal.
+ readonly System.Collections.Concurrent.ConcurrentDictionary<string,byte> sentButtons=new System.Collections.Concurrent.ConcurrentDictionary<string,byte>();
  static string ButtonKey(A node){return node.Current.ProcessId+":"+string.Join(".",node.GetRuntimeId());}
  System.Collections.Generic.List<A> FindButtons(A root,out bool header){
      var nodes=root.FindAll(TreeScope.Descendants,new OrCondition(AllowButton,PendingNode));
      var hits=new System.Collections.Generic.List<A>();
-     var present=new System.Collections.Generic.HashSet<string>();
      foreach(A n in nodes){
          if(n.Current.Name!="Cho phép" || n.Current.ControlType!=ControlType.Button)continue;
-         present.Add(ButtonKey(n));
          if(Usable(n))hits.Add(n);
      }
-     sentButtons.IntersectWith(present);
      header=hits.Count==0 && HeaderPending(root,nodes);
      return hits;
  }
@@ -251,7 +249,7 @@ partial class Helper:ApplicationContext {
  string reason="Chưa nhận diện chắc chắn yêu cầu. Bỏ qua.";
  foreach(A yes in buttons){
  string id=ButtonKey(yes);
- if(sentButtons.Contains(id)){reason="Đang chờ yêu cầu mới. Không bấm lặp.";continue;}
+ if(sentButtons.ContainsKey(id)){reason="Đang chờ yêu cầu mới. Không bấm lặp.";continue;}
  if(!yes.Current.IsEnabled)continue;
  A card=yes;
  for(int i=0;i<16;i++){
@@ -287,7 +285,8 @@ partial class Helper:ApplicationContext {
  if(scheduling || (visit!=null && (!routeOn || !StillIdle(hwnd,visit.Input))) || closing || IsIconic(hwnd)!=minimized || (minimized&&!allowMinimized) || Paused || (active==0?-1:active)!=v || (!ModeEnabled(kind)))return "Đã dừng";
  if(!Usable(yes) || yes.Current.Name!="Cho phép" || !yes.Current.IsEnabled)return "Nút đã thay đổi. Bỏ qua.";
  bool wasBack=GetForegroundWindow()!=hwnd;
- sentButtons.Add(id); // Do not repeat a request when the provider returns an ambiguous failure.
+ // Reserve before Invoke, even if the provider later reports an ambiguous failure.
+ if(!sentButtons.TryAdd(id,0))return "Đã gửi yêu cầu này. Không bấm lặp.";
  invoking=true;try{if(closing||scheduling)return "Đã dừng";((InvokePattern)pattern).Invoke();}catch{if(task&&!continuous)CodexOn=false;return "Chưa rõ kết quả. Kiểm tra thủ công, không bấm lại."; }finally{invoking=false;}
  lastResult=TimeNote(kind+(wasBack?" • Gửi khi chạy nền":" • Gửi khi mở phía trước"));
  if(task){

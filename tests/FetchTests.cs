@@ -8,7 +8,7 @@ partial class Helper {
 class FetchTests {
  [STAThread]static void Main(){
   int bad=0;string hits="";
-  var main=new Form{Width=630,Height=540,ShowInTaskbar=false,Text="RMH test"};
+  var main=new FixtureForm{Width=630,Height=540,ShowInTaskbar=false,Text="RMH test"};
   var cover=new Form{Width=700,Height=580,ShowInTaskbar=false};
   var question=new Panel{Width=570,Height=85};
   var choice=new RadioButton{Text="Recommended",Width=140};

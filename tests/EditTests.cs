@@ -8,7 +8,7 @@ partial class Helper {
 class EditTests {
  [STAThread]static void Main(){
   int bad=0;string hits="";
-  var main=new Form{Width=630,Height=540,ShowInTaskbar=false,Text="RMH test"};
+  var main=new FixtureForm{Width=630,Height=540,ShowInTaskbar=false,Text="RMH test"};
   var cover=new Form{Width=700,Height=580,ShowInTaskbar=false};
   foreach(string key in new[]{"E","B","C","W"}){
    var card=new Panel{Width=580,Height=90,Top=main.Controls.Count*94};
