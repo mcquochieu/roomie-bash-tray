@@ -1,9 +1,10 @@
 # RoomieBash Tray
 
-**Windows 1.4.5** · Mở RMH → Kiểm tra cập nhật → Cập nhật ngay. Nếu đang dùng 1.3.x, mở lại menu sau khi kiểm tra. Máy mới tải [RMH-Setup.exe](https://github.com/mcquochieu/roomie-bash-tray/releases/latest/download/RMH-Setup.exe).
+**Windows 1.4.7** · Mở RMH → Kiểm tra cập nhật → Cập nhật ngay. Nếu đang dùng 1.3.x, mở lại menu sau khi kiểm tra. Máy mới tải [RMH-Setup.exe](https://github.com/mcquochieu/roomie-bash-tray/releases/latest/download/RMH-Setup.exe).
 
-- Thêm Edit vào Bật tất cả. Xử lý lần lượt các thẻ yêu cầu riêng biệt thuộc chế độ đã bật. Chỉ dùng với dự án tin cậy vì lệnh có thể sửa, xóa hoặc gửi dữ liệu.
-- Thử nghiệm chuyển chat có chấm cam và duyệt khi thu nhỏ. Hai tùy chọn này mặc định tắt. Chuyển chat cần RoomieHome ở phía trước, nhìn thấy cả hai dòng chat và không thao tác ít nhất 5 giây. Không áp dụng khi khóa máy.
+- Giảm thời gian chờ chuyển chat mặc định từ 5 giây xuống 1 giây. Vào **Tùy chọn → Thời gian chờ chuyển chat** để chọn 0,5 / 1 / 3 / 5 giây. RMH ghi nhớ lựa chọn. Đây là thời gian ngừng thao tác tối thiểu, còn phụ thuộc vào lượt quét và tốc độ phản hồi.
+- Cải thiện nhận diện chấm cam khi Windows không hiển thị nút tùy chọn bên cạnh dòng chat. Edit nằm trong Bật tất cả. Xử lý lần lượt các thẻ yêu cầu riêng biệt thuộc chế độ đã bật. Chỉ dùng với dự án tin cậy vì lệnh có thể sửa, xóa hoặc gửi dữ liệu.
+- Thử nghiệm chuyển chat có chấm cam và duyệt khi thu nhỏ. Hai tùy chọn này mặc định tắt. Chuyển chat cần RoomieHome ở phía trước, nhìn thấy cả hai dòng chat và ngừng thao tác theo thời gian đã chọn. Không áp dụng khi khóa máy.
 - Đã thử bằng giao diện mô phỏng. Chưa xác minh trên mọi phiên bản RoomieHome. Khi gửi thao tác, Windows có thể chuyển tiêu điểm bàn phím.
 - Sửa lối tắt bị mất và cải thiện cài lại. Gói macOS giữ nguyên và cập nhật thủ công. Tệp chưa có chữ ký nhà phát hành thương mại.
 

@@ -206,7 +206,7 @@ partial class Helper:ApplicationContext {
  bool header;
  var buttons=FindButtons(root,out header);
  if(v==0 && buttons.Count==0 && !minimized){
-     int rows=0,blue=0,orange=0;
+     ReadHeaders(root);int rows=0,blue=0,orange=0;
      foreach(A row in root.FindAll(TreeScope.Descendants,new PropertyCondition(A.ControlTypeProperty,ControlType.Button))){
          if(!ChatButton(row))continue;
          rows++;
@@ -398,7 +398,7 @@ partial class Helper:ApplicationContext {
  };
  allOff.Click+=delegate{SetAll(false);Save();};
  routeItem.Click+=delegate{
-     if(!routeOn && MessageBox.Show("Khi RoomieHome ở phía trước và không thao tác 5 giây, chuyển tới chat có chấm cam, áp dụng các chế độ đã bật rồi quay lại? Chỉ bật khi tin tưởng mọi chat hiển thị.","RMH • Thử nghiệm",MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
+     if(!routeOn && MessageBox.Show("Khi RoomieHome ở phía trước và không thao tác "+DelayName(delayMs)+", chuyển tới chat có chấm cam, áp dụng các chế độ đã bật rồi quay lại? Chỉ bật khi tin tưởng mọi chat hiển thị.","RMH • Thử nghiệm",MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
      routeOn=!routeOn;routeItem.Checked=routeOn;
  };
  minimizedItem.Click+=delegate{
@@ -415,7 +415,7 @@ partial class Helper:ApplicationContext {
      writeOn=!writeOn;
      UpdateUI(writeOn?"Đã bật Write":"Đã tắt Write");
  };
- modes.DropDownItems.AddRange(new ToolStripItem[]{toggle,codex,repeat,webItem,writeItem,editItem,minimizedItem,routeItem,new ToolStripSeparator(),startup});
+ modes.DropDownItems.AddRange(new ToolStripItem[]{toggle,codex,repeat,webItem,writeItem,editItem,minimizedItem,routeItem,DelayMenu(),new ToolStripSeparator(),startup});
  logMenu.DropDownItems.AddRange(new ToolStripItem[]{details,resultLine,status});
  menu.Items.AddRange(new ToolStripItem[]{allOn,allOff,modes,total,logMenu,new ToolStripSeparator()});
  var probe=new ToolStripMenuItem("Kiểm tra nhận diện (không bấm)");
@@ -451,7 +451,9 @@ partial class Helper:ApplicationContext {
  if(busy){if(!closing && !updating && sinceScan.ElapsedMilliseconds>30000)Observe("Quét bị kẹt hơn 30 giây. Kiểm tra RoomieHome và mở lại RMH nếu cần.",0);if(sinceScan.ElapsedMilliseconds>8000)status.Text="RoomieHome phản hồi chậm. Không gửi thêm thao tác.";return;}
  if(updating||closing)return;
  if(active==0&&!editOn&&!writeOn&&!webOn&&!CodexOn&&visit==null&&pending==null){ObservePending(false);Observe(null,0);Listen(0);return;}
- if(sinceScan.ElapsedMilliseconds < (changed?850:pendingSeen||pending!=null?1500:3000))return;
+ int interval=changed?850:pendingSeen||pending!=null?1500:3000;
+ if(routeOn)interval=Math.Min(interval,Math.Min(1000,delayMs));
+ if(sinceScan.ElapsedMilliseconds < interval)return;
  sinceScan.Restart();
  changed=false;
  busy=true;int v=active==0?-1:active;long before=count;
@@ -479,6 +481,29 @@ partial class Helper:ApplicationContext {
  }
 }
 partial class Helper {
+ static volatile int delayMs=1000;
+ internal static int ParseDelay(string value){
+     switch(value){case "500":return 500;case "3000":return 3000;case "5000":return 5000;default:return 1000;}
+ }
+ internal static bool WaitOver(uint elapsed,int delay){return elapsed>=(uint)delay;}
+ static string DelayName(int n){return (n==500?"0,5":(n/1000).ToString())+" giây";}
+ ToolStripMenuItem DelayMenu(){
+     string path=Application.ExecutablePath+".delay";
+     try{if(File.Exists(path))delayMs=ParseDelay(File.ReadAllText(path).Trim());}catch{delayMs=1000;}
+     var group=new ToolStripMenuItem("Thời gian chờ chuyển chat • "+DelayName(delayMs));
+     foreach(int n in new[]{500,1000,3000,5000}){
+         int value=n;
+         var item=new ToolStripMenuItem(DelayName(value)){Checked=value==delayMs};
+         item.Click+=delegate{
+             delayMs=value;
+             foreach(ToolStripMenuItem option in group.DropDownItems)option.Checked=option==item;
+             group.Text="Thời gian chờ chuyển chat • "+DelayName(value);
+             try{File.WriteAllText(path,value.ToString());}catch{Warn("Chỉ áp dụng thời gian chờ cho phiên này vì không lưu được.");}
+         };
+         group.DropDownItems.Add(item);
+     }
+     return group;
+ }
  volatile bool routeOn;
  ToolStripMenuItem routeItem=new ToolStripMenuItem("Chuyển chat có chấm cam (thử nghiệm)");
  struct InputStamp { public uint size,tick; }
@@ -487,7 +512,7 @@ partial class Helper {
  [System.Runtime.InteropServices.DllImport("user32.dll")] static extern IntPtr GetAncestor(IntPtr h,uint f);
  static bool IdleInput(out uint tick){
      var i=new InputStamp{size=8};bool ok=GetLastInputInfo(ref i);tick=i.tick;
-     return ok && unchecked((uint)Environment.TickCount-tick)>=5000;
+     return ok && WaitOver(unchecked((uint)Environment.TickCount-tick),delayMs);
  }
  static bool StillIdle(IntPtr h,uint tick){
      uint current;return GetForegroundWindow()==h&&IdleInput(out current)&&current==tick;
@@ -506,23 +531,57 @@ partial class Helper {
      if(blue*2>image.Width)return 1;
      return longest>=4 && longest<=32?2:0;
  }
+ [ThreadStatic] static System.Collections.Generic.List<System.Windows.Rect> chatHeaders;
+ static void ReadHeaders(A root){
+     chatHeaders=new System.Collections.Generic.List<System.Windows.Rect>();
+     var anchors=root.FindAll(TreeScope.Descendants,new AndCondition(
+         new PropertyCondition(A.ControlTypeProperty,ControlType.Button),
+         new PropertyCondition(A.NameProperty,"Chat mới")));
+     foreach(A a in anchors){
+         var r=a.Current.BoundingRectangle;
+         if(!r.IsEmpty && r.Height>=12 && r.Width>=60 && r.Left<bounds.Left+bounds.Width*.35 && bounds.Contains(r))chatHeaders.Add(r);
+     }
+ }
+ internal static int Band(Bitmap image){
+     int orange=0,blue=0;
+     for(int y=0;y<image.Height;y++){
+         using(var strip=image.Clone(new Rectangle(0,y,image.Width,1),image.PixelFormat)){
+             int m=Mark(strip);
+             if(m==1)blue++;
+             if(m==2)orange++;
+         }
+     }
+     if(blue>image.Height/2)return 1;
+     return orange>=3?2:0;
+ }
  static int RowMark(A button,IntPtr hwnd){
      var rect=button.Current.BoundingRectangle;
      if(rect.IsEmpty||rect.Height<12||rect.Height>160||rect.Width<48||rect.Width>bounds.Width*.45||
         rect.Left>bounds.Left+bounds.Width*.40||!bounds.Contains(rect)||button.Current.IsOffscreen)return 0;
      int w=(int)Math.Min(rect.Width,Math.Max(40,rect.Height*1.8));
      int x=(int)rect.Right-w,y=(int)(rect.Top+rect.Height/2);
+     int half=Math.Min(10,(int)rect.Height/4);
      for(int k=0;k<w;k+=4)if(GetAncestor(WindowFromPoint(new Point(x+k,y)),2)!=hwnd)return 0;
-     using(var bitmap=new Bitmap(w,1)){
-         using(var g=Graphics.FromImage(bitmap))g.CopyFromScreen(x,y,0,0,bitmap.Size);
-         return Mark(bitmap);
+     using(var bitmap=new Bitmap(w,2*half+1)){
+         using(var g=Graphics.FromImage(bitmap))g.CopyFromScreen(x,y-half,0,0,bitmap.Size);
+         return Band(bitmap);
      }
  }
  static bool ChatButton(A b){
      if(b==null||b.Current.ControlType!=ControlType.Button||!b.Current.IsEnabled)return false;
      var more=TreeWalker.RawViewWalker.GetNextSibling(b);
-     return more!=null&&more.Current.ControlType==ControlType.Button&&
-          (more.Current.Name=="Tuỳ chọn cuộc chat"||more.Current.Name=="Tùy chọn cuộc chat");
+     if(more!=null&&more.Current.ControlType==ControlType.Button&&
+          (more.Current.Name=="Tuỳ chọn cuộc chat"||more.Current.Name=="Tùy chọn cuộc chat"))return true;
+     if(chatHeaders==null||b.Current.IsOffscreen||b.Current.Name=="Chat mới")return false;
+     var box=b.Current.BoundingRectangle;
+     if(box.IsEmpty||!bounds.Contains(box))return false;
+     foreach(var anchor in chatHeaders){
+         if(box.Top>=anchor.Bottom-1 && box.Top-anchor.Bottom<anchor.Height*18 &&
+            Math.Abs(box.Left-anchor.Left)<=anchor.Height*.6 && box.Width>=anchor.Width*.68 &&
+            box.Width<=anchor.Width*1.12 && box.Height>=anchor.Height*.55 && box.Height<=anchor.Height*1.6)
+             return true;
+     }
+     return false;
  }
  static bool OpenRow(A row,IntPtr hwnd,uint stamp,int mark){
      object pattern;
@@ -535,8 +594,9 @@ partial class Helper {
      if(trip==null && (!routeOn||buttons!=0||header||pending!=null||now<nextRoute))return null;
      if(!routeOn||!IdleInput(out stamp)||GetForegroundWindow()!=hwnd||minimized||
          (trip!=null&&(trip.Input!=stamp||trip.Window!=hwnd))){
-         visit=null;nextRoute=now+5000;return trip==null?null:"Dừng chuyển chat vì cửa sổ hoặc thao tác đã đổi.";
+         visit=null;nextRoute=now;return trip==null?null:"Dừng chuyển chat vì cửa sổ hoặc thao tác đã đổi.";
      }
+     ReadHeaders(root);
      A selected=null,dest=null,original=null;
      var rows=root.FindAll(TreeScope.Descendants,new PropertyCondition(A.ControlTypeProperty,ControlType.Button));
      foreach(A row in rows){
@@ -552,10 +612,11 @@ partial class Helper {
      }
      if(!routeOn||closing||Paused||(active==0?-1:active)!=v||!StillIdle(hwnd,stamp))return "Dừng chuyển chat.";
      if(trip==null){
-         nextRoute=now+5000;
-         if(selected==null||dest==null)return null;
+         nextRoute=now+delayMs;
+         if(selected==null)return "Không thấy dòng chat đang chọn. Kiểm tra thanh bên.";
+         if(dest==null)return "Không thấy chấm cam tại hàng chat đang hiển thị.";
          visit=new Visit{From=ButtonKey(selected),To=ButtonKey(dest),Input=stamp,Window=hwnd,Start=now};
-         if(!OpenRow(dest,hwnd,stamp,2))visit=null;
+         if(!OpenRow(dest,hwnd,stamp,2)){visit=null;return "Không gọi được nút chat qua Windows.";}
          return "Kiểm tra chat có chấm cam.";
      }
      if(selected==null||ButtonKey(selected)!=trip.To){
@@ -565,7 +626,7 @@ partial class Helper {
      if(buttons!=0 && now-trip.Start<60000){trip.Seen=true;return null;}
      if(buttons!=0)nextRoute=now+120000;
      if(!trip.Seen&&now-trip.Start<8000)return "Đợi chat mở yêu cầu.";
-     visit=null;nextRoute=Math.Max(nextRoute,now+(trip.Seen?5000:30000));
+     visit=null;nextRoute=Math.Max(nextRoute,now+(trip.Seen?delayMs:30000));
      if(original!=null&&OpenRow(original,hwnd,stamp,0))return "Đã gửi thao tác quay lại chat cũ.";
      return "Không xác định được chat cũ. Không chuyển.";
  }
