@@ -104,15 +104,11 @@ class Helper:ApplicationContext {
  }
  return hit;
  }
- static bool Valid(Process p){
- p.Refresh();
- return p.MainWindowTitle=="RoomieHome — DOHAGI TECH" && string.Equals(p.MainModule.FileName,Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),@"Programs\dohagi-tech\DOHAGI TECH.exe"),StringComparison.OrdinalIgnoreCase);
- }
  string Scan(int v){
  try{
  if(Paused)return "Đang tạm dừng theo phiên Windows.";
  foreach(Process p in Process.GetProcessesByName("DOHAGI TECH")){
- if(p.MainWindowHandle==IntPtr.Zero || !Valid(p))continue;
+ if(p.MainWindowHandle==IntPtr.Zero || !RoomieWindow.Valid(p))continue;
  watchedPid=p.Id;
  IntPtr hwnd=p.MainWindowHandle;
  if(IsIconic(hwnd))return "RoomieHome đang thu nhỏ. Hãy mở cửa sổ rồi chuyển ứng dụng.";
@@ -149,7 +145,7 @@ class Helper:ApplicationContext {
      taskNote=TimeNote("Đã chuyển sang yêu cầu khác");
  }
  if(task?!CodexOn:active==0)return kind+" đang tắt. Cần duyệt thủ công.";
- if(!yes.Current.IsEnabled || !Usable(yes) || !Valid(p) || p.MainWindowHandle!=hwnd || IsIconic(hwnd))break;
+ if(!yes.Current.IsEnabled || !Usable(yes) || !RoomieWindow.Valid(p) || p.MainWindowHandle!=hwnd || IsIconic(hwnd))break;
  object pattern;
  if(!yes.TryGetCurrentPattern(InvokePattern.Pattern,out pattern))break;
  
@@ -171,7 +167,7 @@ class Helper:ApplicationContext {
  return "Chưa nhận diện chắc chắn yêu cầu. Bỏ qua.";
  }
  watchedPid=0;
- return "Chưa thấy cửa sổ RoomieHome.";
+ return "Chưa nhận diện RoomieHome. Kiểm tra tên cửa sổ và thư mục cài.";
  }catch(Exception ex){return "Giao diện thay đổi, thử lại • "+ex.HResult.ToString("X8");}
  }
  
@@ -291,3 +287,4 @@ class Helper:ApplicationContext {
  }
  }
 }
+
