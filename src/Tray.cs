@@ -23,7 +23,7 @@ partial class Helper:ApplicationContext {
  async void Quit(object sender,EventArgs args){
      if(closing||updating)return;
      closing=true;StopGuard();timer.Stop();Listen(0);
-     editOn=writeOn=webOn=false;SetCodex(false);active=0;
+     readOn=editOn=writeOn=webOn=false;SetCodex(false);active=0;
      tray.Visible=false;
      for(int attempts=0;busy&&attempts<40;attempts++)await Task.Delay(50);
      Save();tray.Dispose();ExitThread();
@@ -72,7 +72,8 @@ partial class Helper:ApplicationContext {
  }
  ToolStripMenuItem codex=new ToolStripMenuItem();
  volatile bool CodexOn;
- volatile bool webOn, writeOn, editOn;
+ volatile bool webOn, writeOn, editOn, readOn;
+ ToolStripMenuItem readItem=new ToolStripMenuItem("Read");
  ToolStripMenuItem editItem=new ToolStripMenuItem("Edit");
  bool sessionBash;
  ToolStripMenuItem allOn=new ToolStripMenuItem("Bật tất cả"), allOff=new ToolStripMenuItem("Tắt tất cả");
@@ -82,9 +83,9 @@ partial class Helper:ApplicationContext {
      if(!enabled)sessionBash=false;
      active=enabled?++version:0;
      if(!enabled){routeOn=false;routeItem.Checked=false;allowMinimized=false;minimizedItem.Checked=false;}
-     editOn=webOn=writeOn=continuous=CodexOn=enabled;
+     readOn=editOn=webOn=writeOn=continuous=CodexOn=enabled;
      if(!enabled)pending=null;
-     taskNote=TimeNote(enabled?"Bật cả 5 chế độ":"Đã tắt tất cả");
+     taskNote=TimeNote(enabled?"Bật cả 6 chế độ":"Đã tắt tất cả");
      UpdateUI(enabled?"Đang kiểm tra…":"Đã tắt");
  }
  ToolStripMenuItem webItem=new ToolStripMenuItem();
@@ -124,7 +125,7 @@ partial class Helper:ApplicationContext {
  static readonly Condition CardFields=new OrCondition(
      new AndCondition(new PropertyCondition(A.NameProperty,"Từ chối"),new PropertyCondition(A.ControlTypeProperty,ControlType.Button)),
      new AndCondition(new PropertyCondition(A.ControlTypeProperty,ControlType.Text),new OrCondition(
-         new PropertyCondition(A.NameProperty,Prefix+"Bash"),new PropertyCondition(A.NameProperty,Prefix+"Write"),new PropertyCondition(A.NameProperty,Prefix+"Edit"),
+         new PropertyCondition(A.NameProperty,Prefix+"Bash"),new PropertyCondition(A.NameProperty,Prefix+"Write"),new PropertyCondition(A.NameProperty,Prefix+"Edit"),new PropertyCondition(A.NameProperty,Prefix+"Read"),
          new PropertyCondition(A.NameProperty,Prefix+"Codex Task"),new PropertyCondition(A.NameProperty,Prefix+"WebSearch"))));
  readonly System.Collections.Generic.HashSet<string> sentButtons=new System.Collections.Generic.HashSet<string>();
  static string ButtonKey(A node){return node.Current.ProcessId+":"+string.Join(".",node.GetRuntimeId());}
@@ -187,7 +188,16 @@ partial class Helper:ApplicationContext {
          foreach(var candidate in candidates)if(!Object.ReferenceEquals(candidate,known))candidate.Dispose();
      }
  }
+ [System.Runtime.InteropServices.DllImport("user32.dll")]
+ static extern IntPtr SetThreadDpiAwarenessContext(IntPtr value);
  string Scan(int v){
+     IntPtr previous=IntPtr.Zero;
+     try{
+         try{previous=SetThreadDpiAwarenessContext(new IntPtr(-4));}catch(EntryPointNotFoundException){}
+         return ScanCore(v);
+     }finally{if(previous!=IntPtr.Zero)SetThreadDpiAwarenessContext(previous);}
+ }
+ string ScanCore(int v){
  try{
  if(Paused)return "Đang tạm dừng theo phiên Windows.";
  bool tooMany;
@@ -206,13 +216,13 @@ partial class Helper:ApplicationContext {
  bool header;
  var buttons=FindButtons(root,out header);
  if(v==0 && buttons.Count==0 && !minimized){
-     ReadHeaders(root);int rows=0,blue=0,orange=0;
+     ReadHeaders(root);int rows=0,blue=0,orange=0,callable=0;
      foreach(A row in root.FindAll(TreeScope.Descendants,new PropertyCondition(A.ControlTypeProperty,ControlType.Button))){
          if(!ChatButton(row))continue;
          rows++;
-         if(!background){int color=RowMark(row,hwnd);if(color==1)blue++;if(color==2)orange++;}
+         if(!background){int color=RowMark(row,hwnd);if(color==1)blue++;if(color==2){orange++;object pat;if(row.TryGetCurrentPattern(InvokePattern.Pattern,out pat))callable++;}}
      }
-     return "RMH "+ReleaseInfo.Current.ToString(3)+" • Không thấy nút Cho phép. Hàng chat nhận diện: "+rows+(background?". Đưa RoomieHome lên trước để kiểm tra màu.":". Hàng xanh: "+blue+". Chấm cam: "+orange+".");
+     return "RMH "+ReleaseInfo.Current.ToString(3)+" • Không thấy nút Cho phép. Hàng chat nhận diện: "+rows+(background?". Đưa RoomieHome lên trước để kiểm tra màu.":". Hàng xanh: "+blue+". Chấm cam: "+orange+". Có thể gọi: "+callable+". Nhóm Chat mới: "+chatHeaders.Count+".");
  }
  if(v!=0 && (routeOn || visit!=null)){
      string nav=Navigate(root,hwnd,buttons.Count,header,v);
@@ -238,9 +248,9 @@ partial class Helper:ApplicationContext {
  if(kind==null)continue;
  if(kind=="" || !OwnsButton(card,yes)){reason="Hộp thoại có nhiều yêu cầu. Bỏ qua.";break;}
  
- bool edit=kind=="Edit", task=kind=="Codex Task", web=kind=="WebSearch", write=kind=="Write";
- if(!edit&&!task&&!web&&!write&&kind!="Bash")return "Loại yêu cầu không hỗ trợ.";
- if(v!=0 && (edit?!editOn:write?!writeOn:web?!webOn:task?!CodexOn:active==0)){reason=kind+" đang tắt. Cần duyệt thủ công.";break;}
+ bool read=kind=="Read", edit=kind=="Edit", task=kind=="Codex Task", web=kind=="WebSearch", write=kind=="Write";
+ if(!read&&!edit&&!task&&!web&&!write&&kind!="Bash")return "Loại yêu cầu không hỗ trợ.";
+ if(v!=0 && (read?!readOn:edit?!editOn:write?!writeOn:web?!webOn:task?!CodexOn:active==0)){reason=kind+" đang tắt. Cần duyệt thủ công.";break;}
  if(v==0){
  object testPattern;
  return (minimized?"Thu nhỏ":background?"Chạy nền":"Đang mở")+" • Nhận diện "+kind+" • "+buttons.Count+" nút Cho phép. "+(yes.TryGetCurrentPattern(InvokePattern.Pattern,out testPattern)?"Có thể gọi trực tiếp qua UI Automation.":"Không có InvokePattern.");
@@ -251,7 +261,7 @@ partial class Helper:ApplicationContext {
      pending=null;
      taskNote=TimeNote("Đã chuyển sang yêu cầu khác");
  }
- if(edit?!editOn:write?!writeOn:web?!webOn:task?!CodexOn:active==0)return kind+" đang tắt. Cần duyệt thủ công.";
+ if(read?!readOn:edit?!editOn:write?!writeOn:web?!webOn:task?!CodexOn:active==0)return kind+" đang tắt. Cần duyệt thủ công.";
 
  if(!UniqueTarget(p.Id))return "Cửa sổ đã thay đổi. Đang kiểm tra lại.";
  discovery.Restart();
@@ -261,7 +271,7 @@ partial class Helper:ApplicationContext {
  
 
  if(CardKind(card)!=kind || !OwnsButton(card,yes) || ButtonKey(yes)!=id)return "Yêu cầu vừa thay đổi. Bỏ qua.";
- if((visit!=null && (!routeOn || !StillIdle(hwnd,visit.Input))) || closing || IsIconic(hwnd)!=minimized || (minimized&&!allowMinimized) || Paused || (active==0?-1:active)!=v || (edit?!editOn:write?!writeOn:web?!webOn:task?!CodexOn:active==0))return "Đã dừng";
+ if((visit!=null && (!routeOn || !StillIdle(hwnd,visit.Input))) || closing || IsIconic(hwnd)!=minimized || (minimized&&!allowMinimized) || Paused || (active==0?-1:active)!=v || (read?!readOn:edit?!editOn:write?!writeOn:web?!webOn:task?!CodexOn:active==0))return "Đã dừng";
  if(!Usable(yes) || yes.Current.Name!="Cho phép" || !yes.Current.IsEnabled)return "Nút đã thay đổi. Bỏ qua.";
  bool wasBack=GetForegroundWindow()!=hwnd;
  sentButtons.Add(id); // Do not repeat a request when the provider returns an ambiguous failure.
@@ -287,10 +297,12 @@ partial class Helper:ApplicationContext {
  
  void UpdateUI(string msg){
  bool on=active!=0;
- int enabled=(on?1:0)+(CodexOn?1:0)+(webOn?1:0)+(writeOn?1:0)+(editOn?1:0);
- allOn.Visible=!(enabled==5 && continuous);
- allOff.Visible=enabled>0;
- modes.Text="Tùy chọn  ("+enabled+"/5)";
+ int enabled=(on?1:0)+(CodexOn?1:0)+(webOn?1:0)+(writeOn?1:0)+(editOn?1:0)+(readOn?1:0);
+ allOn.Visible=!(enabled==6 && continuous);
+ allOff.Visible=enabled>0||routeOn;
+ modes.Text="Tùy chọn  ("+enabled+"/6) • Chuyển chat "+(routeOn?"bật":"tắt");
+ readItem.Checked=readOn;
+ readItem.Text=readOn?"Tắt tự duyệt Read":"Bật tự duyệt Read";
  editItem.Checked=editOn;
  editItem.Text=editOn?"Tắt tự duyệt Edit":"Bật tự duyệt Edit";
  writeItem.Checked=writeOn;
@@ -306,7 +318,7 @@ partial class Helper:ApplicationContext {
  codex.Text=continuous?"Codex Task (1 lần)":pending!=null?"Hủy theo dõi thao tác vừa gửi":CodexOn?"Tắt tự duyệt Codex Task":"Bật tự duyệt Codex Task (1 lần)";
  var icon=enabled>0?SystemIcons.Information:SystemIcons.Application;
  if(tray.Icon!=icon)tray.Icon=icon;
- tray.Text="RMH • "+enabled+"/5 bật • "+count+" lần";
+ tray.Text="RMH • "+enabled+"/6 bật • "+count+" lần";
  toggle.Text=on?"Tắt tự duyệt Bash":"Bật tự duyệt Bash";
  total.Text="Đã bấm Cho phép "+count+" lần";
  status.Text=msg;
@@ -319,7 +331,7 @@ partial class Helper:ApplicationContext {
          if(File.Exists(state))File.Replace(temp,state,null);else File.Move(temp,state);
      }finally{if(File.Exists(temp))File.Delete(temp);}
  }
- catch{editOn=writeOn=webOn=false;SetCodex(false);taskNote=TimeNote("Dừng do lỗi ghi tệp trạng thái");active=0;UpdateUI("Không lưu được trạng thái, đã dừng.");if(!closing)Warn("RMH đã dừng tự duyệt. Kiểm tra quyền ghi thư mục và dung lượng ổ đĩa.");}
+ catch{readOn=editOn=writeOn=webOn=false;SetCodex(false);taskNote=TimeNote("Dừng do lỗi ghi tệp trạng thái");active=0;UpdateUI("Không lưu được trạng thái, đã dừng.");if(!closing)Warn("RMH đã dừng tự duyệt. Kiểm tra quyền ghi thư mục và dung lượng ổ đĩa.");}
  }
  void ConfigureMenu(){
      var idle=new Timer{Interval=8000};
@@ -364,7 +376,7 @@ partial class Helper:ApplicationContext {
  if(MessageBox.Show("Tự bấm Cho phép cho mọi yêu cầu Bash nhận diện được, kể cả lệnh xoá tệp hoặc gửi dữ liệu. Chế độ này được nhớ khi mở lại, cho đến khi anh tắt. Bật ngay?","RoomieBash",MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
  active=++version;
  }
- UpdateUI(active==0&&!editOn&&!writeOn&&!webOn&&!CodexOn?"Đã tắt":"Đang kiểm tra…");Save();
+ UpdateUI(active==0&&!readOn&&!editOn&&!writeOn&&!webOn&&!CodexOn?"Đã tắt":"Đang kiểm tra…");Save();
  };
  codex.Click+=delegate{
      if(CodexOn||pending!=null)SetCodex(false);
@@ -372,7 +384,7 @@ partial class Helper:ApplicationContext {
          if(MessageBox.Show("RMH sẽ chờ và bấm Cho phép một lần cho Codex Task tiếp theo, kể cả khi chuyển cuộc trò chuyện. Tác vụ có thể xóa tệp hoặc gửi dữ liệu. Bật ngay?","Codex Task",MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.Yes){taskNote=TimeNote("Chưa xác nhận bật Codex Task");UpdateUI("Đã hủy");return;}
          SetCodex(true);
      }
-     UpdateUI(active!=0||editOn||writeOn||webOn||CodexOn?"Đang kiểm tra…":"Đã tắt");
+     UpdateUI(active!=0||readOn||editOn||writeOn||webOn||CodexOn?"Đang kiểm tra…":"Đã tắt");
  };
  repeat.Click+=delegate{
      if(continuous)SetCodex(false);
@@ -393,17 +405,22 @@ partial class Helper:ApplicationContext {
      UpdateUI(webOn?"Đang chờ WebSearch":"WebSearch đã tắt");
  };
  allOn.Click+=delegate{
-     if(MessageBox.Show("Tự bấm Cho phép cho Bash, Codex Task liên tục, WebSearch, Write và Edit đến khi tắt hoặc thoát RMH. Lệnh có thể ghi đè hoặc xóa tệp và gửi dữ liệu ra ngoài. Bật cả 5?","RMH • Bật tất cả",MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
+     if(MessageBox.Show("Tự bấm Cho phép cho Bash, Codex Task liên tục, WebSearch, Write, Edit và Read đến khi tắt hoặc thoát RMH. Lệnh có thể đọc, ghi đè hoặc xóa tệp và gửi dữ liệu ra ngoài. Bật cả 6?","RMH • Bật tất cả",MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
      SetAll(true);Save();
  };
  allOff.Click+=delegate{SetAll(false);Save();};
  routeItem.Click+=delegate{
      if(!routeOn && MessageBox.Show("Khi RoomieHome ở phía trước và không thao tác "+DelayName(delayMs)+", chuyển tới chat có chấm cam, áp dụng các chế độ đã bật rồi quay lại? Chỉ bật khi tin tưởng mọi chat hiển thị.","RMH • Thử nghiệm",MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
-     routeOn=!routeOn;routeItem.Checked=routeOn;
+     routeOn=!routeOn;routeItem.Checked=routeOn;UpdateUI(routeOn?"Đã bật chuyển chat.":"Đã tắt chuyển chat.");
  };
  minimizedItem.Click+=delegate{
      if(!allowMinimized && MessageBox.Show("Thử gọi nút khi thu nhỏ cho các chế độ đã bật? Windows có thể chuyển tiêu điểm khi ứng dụng nhận lệnh. Chỉ dùng trong dự án tin cậy.","RMH",MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
      allowMinimized=!allowMinimized;minimizedItem.Checked=allowMinimized;
+ };
+ readItem.Click+=delegate{
+     if(!readOn && MessageBox.Show("Read cho phép trợ lý đọc cả tệp có thông tin riêng tư. Bật tự duyệt đến khi tắt hoặc thoát RMH?","Read",MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
+     readOn=!readOn;
+     UpdateUI(readOn?"Đã bật Read":"Đã tắt Read");
  };
  editItem.Click+=delegate{
      if(!editOn && MessageBox.Show("Edit có thể sửa nội dung tệp. Bật tự duyệt đến khi tắt hoặc thoát RMH?","Edit",MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
@@ -415,17 +432,17 @@ partial class Helper:ApplicationContext {
      writeOn=!writeOn;
      UpdateUI(writeOn?"Đã bật Write":"Đã tắt Write");
  };
- modes.DropDownItems.AddRange(new ToolStripItem[]{toggle,codex,repeat,webItem,writeItem,editItem,minimizedItem,routeItem,DelayMenu(),new ToolStripSeparator(),startup});
+ modes.DropDownItems.AddRange(new ToolStripItem[]{toggle,codex,repeat,webItem,writeItem,editItem,readItem,minimizedItem,routeItem,DelayMenu(),new ToolStripSeparator(),startup});
  logMenu.DropDownItems.AddRange(new ToolStripItem[]{details,resultLine,status});
  menu.Items.AddRange(new ToolStripItem[]{allOn,allOff,modes,total,logMenu,new ToolStripSeparator()});
- var probe=new ToolStripMenuItem("Kiểm tra nhận diện (không bấm)");
+ var probe=new ToolStripMenuItem("Kiểm tra nhận diện sau 3 giây (không bấm)");
  probe.Click+=async delegate{
      if(updating||closing)return;
-     if(active!=0||CodexOn||webOn||writeOn||editOn){MessageBox.Show("Chọn Tắt tất cả trước khi kiểm tra để tránh tự duyệt.","RMH");return;}
+     if(active!=0||CodexOn||webOn||writeOn||editOn||readOn){MessageBox.Show("Chọn Tắt tất cả trước khi kiểm tra để tránh tự duyệt.","RMH");return;}
      if(busy){MessageBox.Show("Đang quét. Thử lại sau vài giây.","RMH");return;}
      busy=true;sinceScan.Restart();probe.Enabled=false;
      string result="Không đọc được cửa sổ.";
-     try{result=await Task.Run(()=>Scan(0));}
+     try{await Task.Delay(3000);if(!closing)result=await Task.Run(()=>Scan(0));}
      finally{busy=false;sinceScan.Restart();if(!closing)probe.Enabled=true;}
      if(!closing)MessageBox.Show(result+"\nKhông gửi thao tác duyệt trong lần kiểm tra này.","RMH • Kiểm tra nhận diện");
  };
@@ -450,7 +467,7 @@ partial class Helper:ApplicationContext {
  }
  if(busy){if(!closing && !updating && sinceScan.ElapsedMilliseconds>30000)Observe("Quét bị kẹt hơn 30 giây. Kiểm tra RoomieHome và mở lại RMH nếu cần.",0);if(sinceScan.ElapsedMilliseconds>8000)status.Text="RoomieHome phản hồi chậm. Không gửi thêm thao tác.";return;}
  if(updating||closing)return;
- if(active==0&&!editOn&&!writeOn&&!webOn&&!CodexOn&&visit==null&&pending==null){ObservePending(false);Observe(null,0);Listen(0);return;}
+ if(active==0&&!readOn&&!editOn&&!writeOn&&!webOn&&!CodexOn&&visit==null&&pending==null){ObservePending(false);Observe(null,0);Listen(0);return;}
  int interval=changed?850:pendingSeen||pending!=null?1500:3000;
  if(routeOn)interval=Math.Min(interval,Math.Min(1000,delayMs));
  if(sinceScan.ElapsedMilliseconds < interval)return;
@@ -536,7 +553,7 @@ partial class Helper {
      chatHeaders=new System.Collections.Generic.List<System.Windows.Rect>();
      var anchors=root.FindAll(TreeScope.Descendants,new AndCondition(
          new PropertyCondition(A.ControlTypeProperty,ControlType.Button),
-         new PropertyCondition(A.NameProperty,"Chat mới")));
+         new OrCondition(new PropertyCondition(A.NameProperty,"Chat mới"),new PropertyCondition(A.NameProperty,"+ Chat mới"),new PropertyCondition(A.NameProperty,"+Chat mới"))));
      foreach(A a in anchors){
          var r=a.Current.BoundingRectangle;
          if(!r.IsEmpty && r.Height>=12 && r.Width>=60 && r.Left<bounds.Left+bounds.Width*.35 && bounds.Contains(r))chatHeaders.Add(r);
@@ -572,7 +589,7 @@ partial class Helper {
      var more=TreeWalker.RawViewWalker.GetNextSibling(b);
      if(more!=null&&more.Current.ControlType==ControlType.Button&&
           (more.Current.Name=="Tuỳ chọn cuộc chat"||more.Current.Name=="Tùy chọn cuộc chat"))return true;
-     if(chatHeaders==null||b.Current.IsOffscreen||b.Current.Name=="Chat mới")return false;
+     if(chatHeaders==null||b.Current.IsOffscreen||b.Current.Name.TrimStart('+',' ')=="Chat mới")return false;
      var box=b.Current.BoundingRectangle;
      if(box.IsEmpty||!bounds.Contains(box))return false;
      foreach(var anchor in chatHeaders){
@@ -594,7 +611,7 @@ partial class Helper {
      if(trip==null && (!routeOn||buttons!=0||header||pending!=null||now<nextRoute))return null;
      if(!routeOn||!IdleInput(out stamp)||GetForegroundWindow()!=hwnd||minimized||
          (trip!=null&&(trip.Input!=stamp||trip.Window!=hwnd))){
-         visit=null;nextRoute=now;return trip==null?null:"Dừng chuyển chat vì cửa sổ hoặc thao tác đã đổi.";
+         visit=null;nextRoute=now;return trip==null?(minimized?"Đang thu nhỏ. Chưa chuyển chat.":GetForegroundWindow()!=hwnd?"Chờ RoomieHome ở phía trước để chuyển chat.":"Chờ ngừng thao tác để chuyển chat."):"Dừng chuyển chat vì cửa sổ hoặc thao tác đã đổi.";
      }
      ReadHeaders(root);
      A selected=null,dest=null,original=null;

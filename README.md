@@ -1,7 +1,9 @@
 # RoomieBash Tray
 
-**Windows 1.4.7** · Mở RMH → Kiểm tra cập nhật → Cập nhật ngay. Nếu đang dùng 1.3.x, mở lại menu sau khi kiểm tra. Máy mới tải [RMH-Setup.exe](https://github.com/mcquochieu/roomie-bash-tray/releases/latest/download/RMH-Setup.exe).
+**Windows 1.4.9** · Mở RMH → Kiểm tra cập nhật → Cập nhật ngay. Nếu đang dùng 1.3.x, mở lại menu sau khi kiểm tra. Máy mới tải [RMH-Setup.exe](https://github.com/mcquochieu/roomie-bash-tray/releases/latest/download/RMH-Setup.exe).
 
+- Chẩn đoán ngay trong RMH. Chọn **Tắt tất cả → Kiểm tra nhận diện sau 3 giây (không bấm)**. Đưa RoomieHome lên trước, để hiện cả dòng đang chọn và dòng có chấm cam. Không cần tải tiện ích riêng. Bổ sung nhận diện + Chat mới và xử lý tỷ lệ hiển thị Windows.
+- Thêm **Read** vào **Bật tất cả**. Trợ lý có thể đọc tệp riêng tư. Chỉ bật khi tin tưởng các dự án liên quan. Chuyển chat vẫn là tùy chọn thử nghiệm riêng.
 - Giảm thời gian chờ chuyển chat mặc định từ 5 giây xuống 1 giây. Vào **Tùy chọn → Thời gian chờ chuyển chat** để chọn 0,5 / 1 / 3 / 5 giây. RMH ghi nhớ lựa chọn. Đây là thời gian ngừng thao tác tối thiểu, còn phụ thuộc vào lượt quét và tốc độ phản hồi.
 - Cải thiện nhận diện chấm cam khi Windows không hiển thị nút tùy chọn bên cạnh dòng chat. Edit nằm trong Bật tất cả. Xử lý lần lượt các thẻ yêu cầu riêng biệt thuộc chế độ đã bật. Chỉ dùng với dự án tin cậy vì lệnh có thể sửa, xóa hoặc gửi dữ liệu.
 - Thử nghiệm chuyển chat có chấm cam và duyệt khi thu nhỏ. Hai tùy chọn này mặc định tắt. Chuyển chat cần RoomieHome ở phía trước, nhìn thấy cả hai dòng chat và ngừng thao tác theo thời gian đã chọn. Không áp dụng khi khóa máy.

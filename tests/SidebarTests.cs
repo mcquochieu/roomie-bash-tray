@@ -21,7 +21,7 @@ class SidebarTests {
   var f=new Form{Width=650,Height=420,ShowInTaskbar=false};
   var card=new Panel{Left=260,Width=350,Height=160,Visible=false};
   string trace="";
-  f.Controls.Add(new Button{Width=130,Text="Chat mới"});
+  f.Controls.Add(new Button{Width=130,Text="+ Chat mới"});
   foreach(string chat in new[]{"First","Second"}){
    var p=new Panel{Top=f.Controls.Count*60,Width=245,Height=55};
    var row=new Button{Width=130,Text=chat};

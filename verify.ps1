@@ -3,7 +3,7 @@ Set-Location $PSScriptRoot
 $report=Join-Path $PSScriptRoot 'bin/qa.txt'
 New-Item -ItemType Directory -Force bin | Out-Null
 "Started UTC $([datetime]::UtcNow.ToString('s'))" | Set-Content $report
-foreach($suite in 'test','setup-test','home-test','covered','batch-test','edit-test','mixed-test','route-test','sidebar-test','integration'){
+foreach($suite in 'test','setup-test','home-test','covered','batch-test','edit-test','read-test','mixed-test','route-test','sidebar-test','integration'){
     Set-Location $PSScriptRoot
     $global:LASTEXITCODE=0
     try{
