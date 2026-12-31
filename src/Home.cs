@@ -29,14 +29,18 @@ partial class Helper {
         link.IconLocation=exe+",0";link.Description="RMH - RoomieBashTray";link.Save();
         if(!File.Exists(path))throw new IOException();
     }
-    void Shortcuts(bool manual){
+    internal string desktopPath=Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+    internal string programsPath=Environment.GetFolderPath(Environment.SpecialFolder.Programs);
+    internal string shortcutMarker=Application.ExecutablePath+".links";
+    bool Shortcuts(bool manual){
         int errors=0;
-        foreach(var folder in new[]{Environment.SpecialFolder.DesktopDirectory,Environment.SpecialFolder.Programs}){
-            try{Link(Environment.GetFolderPath(folder),Application.ExecutablePath);}
+        foreach(var folder in new[]{desktopPath,programsPath}){
+            try{Link(folder,Application.ExecutablePath);}
             catch{errors++;}
         }
         if(errors>0)Warn("Không tạo được một số lối tắt. Kiểm tra quyền ghi hoặc lối tắt RMH trùng tên.");
         else if(manual)MessageBox.Show("Đã tạo biểu tượng RMH trên Desktop và trong Start.","RMH");
+        return errors==0;
     }
     void InitHome(bool silent){
         openRequest=new EventWaitHandle(false,EventResetMode.AutoReset,OpenName);
@@ -48,10 +52,12 @@ partial class Helper {
     }
     void CreateLinks(object sender,EventArgs args){
         Application.Idle-=CreateLinks;
-        string marker=Application.ExecutablePath+".links";
+        string marker=shortcutMarker;
         try{
-            if(Array.IndexOf(Environment.GetCommandLineArgs(),"/setup")<0 && File.Exists(marker)&&File.ReadAllText(marker)==Application.ExecutablePath)return;
-            Shortcuts(false);File.WriteAllText(marker,Application.ExecutablePath);
+            if(Array.IndexOf(Environment.GetCommandLineArgs(),"/setup")<0 && File.Exists(marker)&&File.ReadAllText(marker)==Application.ExecutablePath &&
+               File.Exists(Path.Combine(desktopPath,"RMH.lnk")) &&
+               File.Exists(Path.Combine(programsPath,"RMH.lnk")))return;
+            if(Shortcuts(false))File.WriteAllText(marker,Application.ExecutablePath);
         }catch{Recovery.Log("Không lưu được trạng thái lối tắt.");}
     }
     async void OpenHome(){

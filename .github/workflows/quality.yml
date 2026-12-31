@@ -1,0 +1,24 @@
+name: Windows quality checks
+on:
+  pull_request:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build and test in isolated fixtures
+        shell: pwsh
+        run: ./verify.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-test-report
+          path: bin/qa.txt
+          if-no-files-found: error

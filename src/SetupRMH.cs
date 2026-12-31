@@ -14,12 +14,30 @@ class SetupRMH {
    var folder=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Programs","RMH");
    Directory.CreateDirectory(folder);
    var target=Path.Combine(folder,"RoomieBashTray.exe");
-   if(!File.Exists(target)){
+   {
     string tmp=target+"."+Guid.NewGuid().ToString("N")+".tmp";
     try{
      using(var src=typeof(SetupRMH).Assembly.GetManifestResourceStream("RMH"))
      using(var dst=new FileStream(tmp,FileMode.CreateNew,FileAccess.Write))src.CopyTo(dst);
-     File.Move(tmp,target);
+     var fresh=System.Reflection.AssemblyName.GetAssemblyName(tmp);
+     if(fresh.Name!="RoomieBashTray")throw new InvalidDataException("Sai gói RMH.");
+     if(!File.Exists(target))File.Move(tmp,target);
+     else{
+      System.Reflection.AssemblyName old=null;
+      try{old=System.Reflection.AssemblyName.GetAssemblyName(target);}
+      catch(BadImageFormatException){}
+      if(old!=null && old.Name!=fresh.Name)throw new IOException("Tệp đích thuộc ứng dụng khác.");
+      if(old==null || old.Version<=fresh.Version){
+       bool identical=false;
+       using(var sha=System.Security.Cryptography.SHA256.Create()){
+        using(var a=File.OpenRead(target))
+        using(var b=File.OpenRead(tmp)){
+         if(Convert.ToBase64String(sha.ComputeHash(a))==Convert.ToBase64String(sha.ComputeHash(b)))identical=true;
+        }
+       }
+       if(!identical)File.Replace(tmp,target,target+"."+Guid.NewGuid().ToString("N")+".backup");
+      }
+     }
     }finally{if(File.Exists(tmp))File.Delete(tmp);}
    }
    if(System.Reflection.AssemblyName.GetAssemblyName(target).Name!="RoomieBashTray")throw new IOException("Tệp đích không đúng tên ứng dụng.");

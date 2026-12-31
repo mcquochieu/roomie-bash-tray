@@ -3,7 +3,7 @@ using System.Windows.Forms;
 using System.Threading.Tasks;
 using A=System.Windows.Automation.AutomationElement;
 partial class Helper {
- internal static bool Probe(A root){bool dup,header;var hit=FindButton(root,out dup,out header);if(hit!=null||dup)throw new Exception("unexpected button");return header;}
+ internal static bool Probe(A root){bool header;var hit=new Helper().FindButtons(root,out header);if(hit.Count!=0)throw new Exception("unexpected button");return header;}
 }
 class PendingTests {
  [STAThread]static void Main(){

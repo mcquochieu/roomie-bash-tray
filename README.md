@@ -1,8 +1,13 @@
 # RoomieBash Tray
 
-**Máy Windows mới** · [Tải RMH-Setup.exe](https://github.com/mcquochieu/roomie-bash-tray/releases/latest/download/RMH-Setup.exe), mở một lần để cài vào %LOCALAPPDATA%\Programs\RMH. Biểu tượng RMH xuất hiện trên Desktop và trong Start. File RoomieBashTray.exe là bản chạy trực tiếp và dùng để cập nhật.
+**Windows 1.4.5** · Mở RMH → Kiểm tra cập nhật → Cập nhật ngay. Nếu đang dùng 1.3.x, mở lại menu sau khi kiểm tra. Máy mới tải [RMH-Setup.exe](https://github.com/mcquochieu/roomie-bash-tray/releases/latest/download/RMH-Setup.exe).
 
-**Máy đã chạy 1.3.0 trở lên** · Chọn Kiểm tra cập nhật → mở lại menu → Cập nhật ngay. Bản 1.4.0 giữ vị trí tệp cũ và tạo lối tắt. Đừng xóa EXE đang dùng.
+- Thêm Edit vào Bật tất cả. Xử lý lần lượt các thẻ yêu cầu riêng biệt thuộc chế độ đã bật. Chỉ dùng với dự án tin cậy vì lệnh có thể sửa, xóa hoặc gửi dữ liệu.
+- Thử nghiệm chuyển chat có chấm cam và duyệt khi thu nhỏ. Hai tùy chọn này mặc định tắt. Chuyển chat cần RoomieHome ở phía trước, nhìn thấy cả hai dòng chat và không thao tác ít nhất 5 giây. Không áp dụng khi khóa máy.
+- Đã thử bằng giao diện mô phỏng. Chưa xác minh trên mọi phiên bản RoomieHome. Khi gửi thao tác, Windows có thể chuyển tiêu điểm bàn phím.
+- Sửa lối tắt bị mất và cải thiện cài lại. Gói macOS giữ nguyên và cập nhật thủ công. Tệp chưa có chữ ký nhà phát hành thương mại.
+
+[Hướng dẫn chuyển chat](CHAT-TEST.md) · [Hướng dẫn chạy nền](BACKGROUND.md)
 
 **Từ 1.4.0** · Mở RMH trên Desktop để xem phiên bản và kiểm tra bản mới kể cả khi ứng dụng đang chạy nền. Bấm Cập nhật ngay để tải và mở lại. Đóng cửa sổ chính vẫn chạy nền. Các chế độ chỉ bật trong phiên sẽ tắt khi cập nhật. Nếu mất biểu tượng, chọn Tạo lại biểu tượng Desktop trong menu khay hệ thống.
 
@@ -68,3 +73,7 @@ Dành cho Mac Intel và Apple Silicon. Cần có ứng dụng RoomieHome cho Mac
 Chạy `bin\RoomieBashTray.exe /test | Out-String` trong PowerShell để xem kết quả nhận diện mà không gửi thao tác. Kiểm tra với chế độ tắt trước khi sử dụng.
 
 Giấy phép MIT. Dự án độc lập, không kèm mã nguồn RoomieHome.
+
+## Kiểm tra trước phát hành
+
+[Quy trình](QUY-TRINH.md). Chạy pwsh -File ./verify.ps1 trên Windows và xem bin/qa.txt.
