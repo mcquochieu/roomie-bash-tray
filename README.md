@@ -52,7 +52,7 @@ Dành cho Mac Intel và Apple Silicon. Cần có ứng dụng RoomieHome cho Mac
 
 ## Giới hạn Windows
 
-- Chỉ hỗ trợ RoomieHome cài tại `%LOCALAPPDATA%\Programs\dohagi-tech\DOHAGI TECH.exe`. Cửa sổ phải có tiêu đề RoomieHome — DOHAGI TECH.
+- Windows nhận diện RoomieHome không phân biệt chữ hoa, chữ thường, khoảng trắng và các dấu gạch thông dụng. Tên cửa sổ có thể chỉ gồm RoomieHome hoặc kèm DOHAGI TECH. Tệp DOHAGI TECH.exe phải nằm trong thư mục dohagi-tech, DOHAGI TECH hoặc RoomieHome bên dưới LocalAppData\Programs, Program Files hoặc Program Files (x86).
 - Giữ cuộc trò chuyện mở. Tiện ích không chuyển dự án. Codex Task có công tắc riêng. Nút bị ẩn, nhiều nút trùng tên hoặc thay đổi giao diện có thể khiến tiện ích bỏ qua yêu cầu.
 - Bộ đếm ghi số lần gửi thao tác bấm, không xác nhận kết quả thực thi. Trạng thái và bộ đếm lưu trong tệp .state cạnh chương trình. Không chia sẻ tệp này.
 - Để gỡ, bỏ chọn khởi động cùng Windows, chọn Tắt và thoát, thoát RMHNotice rồi xoá thư mục đã giải nén.
