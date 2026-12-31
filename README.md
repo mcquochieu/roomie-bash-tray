@@ -8,7 +8,15 @@ Tiện ích độc lập cho RoomieHome tiếng Việt trên Windows và macOS (
 
 > **Cảnh báo** Khi bật, tiện ích chấp nhận mọi yêu cầu Bash nhận diện được, kể cả lệnh có thể xoá tệp hoặc gửi dữ liệu. Tiện ích không kiểm tra nội dung lệnh. Chỉ bật khi bạn tin tưởng nguồn lệnh.
 
-## Windows 1.3.1 · Cập nhật trong ứng dụng
+## Windows 1.3.3 · Cập nhật trong ứng dụng
+
+**Windows 1.3.3** · Từ 1.3.0 trở lên, mở menu RMH cạnh đồng hồ → Kiểm tra cập nhật → mở lại menu → Cập nhật ngay. RoomieBashTray.exe là ứng dụng chạy trực tiếp. Nếu cài mới, lưu vào thư mục cố định có quyền ghi.
+
+Trong **Vận hành tự động**, bật riêng từng tùy chọn nếu cần. Tự phục hồi mở lại RMH khi thoát bất ngờ hoặc quét kẹt hơn 90 giây nếu giao diện còn phản hồi và không đang gửi thao tác. Sau phục hồi, tự duyệt tắt để người dùng kiểm tra. Tự cài bản mới chỉ chạy khi các chế độ duyệt đã tắt và không còn yêu cầu đang theo dõi. Có cảnh báo và nhật ký cục bộ.
+
+**macOS** giữ nguyên gói thử nghiệm, cập nhật thủ công. Các tệp chưa có chữ ký nhà phát hành thương mại. Chỉ bật tự duyệt trong môi trường tin cậy vì RMH không kiểm tra nội dung lệnh, có thể cho phép xóa hoặc gửi dữ liệu.
+
+[Xem hướng dẫn vận hành](HUONG-DAN.txt)
 
 Từ bản 1.3.0, mở menu RMH cạnh đồng hồ, chọn **Kiểm tra cập nhật**, mở lại menu rồi chọn **Cập nhật ngay**. Bản 1.3.1 giảm số lần quét khi chờ, bỏ qua hộp thoại có nhiều tiêu đề và giới hạn thời gian chờ khi khởi động bản cập nhật.
 
@@ -72,4 +80,3 @@ Dành cho Mac Intel và Apple Silicon. Cần có ứng dụng RoomieHome cho Mac
 Chạy `bin\RoomieBashTray.exe /test | Out-String` trong PowerShell để xem kết quả nhận diện mà không gửi thao tác. Kiểm tra với chế độ tắt trước khi sử dụng.
 
 Giấy phép MIT. Dự án độc lập, không kèm mã nguồn RoomieHome.
-

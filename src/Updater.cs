@@ -8,8 +8,8 @@ using System.Diagnostics;
 using System.Windows.Forms;
 using System.Threading.Tasks;
 using System.Threading;
-[assembly:System.Reflection.AssemblyVersion("1.3.1.0")]
-[assembly:System.Reflection.AssemblyFileVersion("1.3.1.0")]
+[assembly:System.Reflection.AssemblyVersion("1.3.3.0")]
+[assembly:System.Reflection.AssemblyFileVersion("1.3.3.0")]
 
 internal sealed class ReleaseInfo {
     const string Repo="https://github.com/mcquochieu/roomie-bash-tray/releases/";
@@ -120,22 +120,27 @@ partial class Helper {
         checking=true;update.Enabled=false;update.Text="Đang kiểm tra…";
         try{
             var info=await Task.Run(()=>ReleaseInfo.Latest());
+            if(closing)return;
+            daily.Interval=86400000;updateFailures=0;
             if(info.Version>ReleaseInfo.Current){
                 available=info;
+                autoPending=autoItem.Checked;
                 update.Text="Cập nhật ngay • v"+info.Version.ToString(3);
-                if(!manual)tray.ShowBalloonTip(6000,"Có bản RMH mới",update.Text+" trong menu RMH.",ToolTipIcon.Info);
+                if(!manual && !(autoPending && active==0 && !CodexOn && !webOn && !writeOn))tray.ShowBalloonTip(6000,"Có bản RMH mới",update.Text+" trong menu RMH.",ToolTipIcon.Info);
             }else{
                 available=null;update.Text=CheckTitle;
                 if(manual)MessageBox.Show("Đang dùng phiên bản mới nhất.","RMH");
             }
         }catch{
             update.Text=available==null?CheckTitle:"Cập nhật ngay • v"+available.Version.ToString(3);
+            if(!manual && !closing)daily.Interval=++updateFailures<3?900000:86400000;
+            if(!manual && !closing && updateFailures==3)Warn("Ba lần kiểm tra cập nhật thất bại. Kiểm tra mạng rồi chọn Kiểm tra cập nhật.");
             if(manual)MessageBox.Show("Chưa kiểm tra được GitHub. Hãy thử lại sau.","RMH");
         }finally{checking=false;update.Enabled=true;}
     }
     async Task Install(){
         if(closing || updating || checking || available==null)return;
-        updating=true;update.Enabled=false;update.Text="Đang tải và kiểm tra…";
+        autoPending=false;updating=true;menu.Enabled=false;update.Enabled=false;update.Text="Đang tải và kiểm tra…";
         string exe=Application.ExecutablePath;
         string next=exe+"."+Guid.NewGuid().ToString("N")+".tmp";
         try{
@@ -162,11 +167,11 @@ partial class Helper {
                     }catch{instance=new Mutex(false,InstanceName);throw;}
                 }
             }));
-            daily.Stop();timer.Stop();tray.Dispose();ExitThread();
+            StopGuard();daily.Stop();timer.Stop();tray.Dispose();ExitThread();
         }catch(Exception e){
             tray.Visible=true;
             available=null;update.Text=CheckTitle;
-            update.Enabled=true;updating=false;
+            menu.Enabled=true;update.Enabled=true;updating=false;Recovery.Log("Lỗi cập nhật: "+e.GetType().Name);
             MessageBox.Show("Không cập nhật được. Kiểm tra kết nối và quyền ghi thư mục.\n"+e.Message,"RMH");
         }finally{
             try{if(File.Exists(next))File.Delete(next);}catch(IOException){}catch(UnauthorizedAccessException){}

@@ -22,7 +22,7 @@ partial class Helper:ApplicationContext {
  volatile bool closing;
  async void Quit(object sender,EventArgs args){
      if(closing||updating)return;
-     closing=true;timer.Stop();Listen(0);
+     closing=true;StopGuard();timer.Stop();Listen(0);
      writeOn=webOn=false;SetCodex(false);active=0;
      tray.Visible=false;
      for(int attempts=0;busy&&attempts<40;attempts++)await Task.Delay(50);
@@ -228,7 +228,7 @@ partial class Helper:ApplicationContext {
  if(!Usable(yes) || yes.Current.Name!="Cho phép" || !yes.Current.IsEnabled)return "Nút đã thay đổi. Bỏ qua.";
  bool wasBack=GetForegroundWindow()!=hwnd;
  last=id; // Do not repeat a request when the provider returns an ambiguous failure.
- try{((InvokePattern)pattern).Invoke();}catch{if(task&&!continuous)CodexOn=false;return "Chưa rõ kết quả. Kiểm tra thủ công, không bấm lại."; }
+ invoking=true;try{if(closing)return "Đã dừng";((InvokePattern)pattern).Invoke();}catch{if(task&&!continuous)CodexOn=false;return "Chưa rõ kết quả. Kiểm tra thủ công, không bấm lại."; }finally{invoking=false;}
  lastResult=TimeNote(kind+(wasBack?" • Gửi khi chạy nền":" • Gửi khi mở phía trước"));
  if(task){
      if(!continuous)CodexOn=false;
@@ -279,7 +279,7 @@ partial class Helper:ApplicationContext {
          if(File.Exists(state))File.Replace(temp,state,null);else File.Move(temp,state);
      }finally{if(File.Exists(temp))File.Delete(temp);}
  }
- catch{writeOn=webOn=false;SetCodex(false);taskNote=TimeNote("Dừng do lỗi ghi tệp trạng thái");active=0;UpdateUI("Không lưu được trạng thái, đã dừng.");}
+ catch{writeOn=webOn=false;SetCodex(false);taskNote=TimeNote("Dừng do lỗi ghi tệp trạng thái");active=0;UpdateUI("Không lưu được trạng thái, đã dừng.");if(!closing)Warn("RMH đã dừng tự duyệt. Kiểm tra quyền ghi thư mục và dung lượng ổ đĩa.");}
  }
  void ConfigureMenu(){
      var idle=new Timer{Interval=8000};
@@ -365,7 +365,7 @@ partial class Helper:ApplicationContext {
  modes.DropDownItems.AddRange(new ToolStripItem[]{toggle,codex,repeat,webItem,writeItem,new ToolStripSeparator(),startup});
  logMenu.DropDownItems.AddRange(new ToolStripItem[]{details,resultLine,status});
  menu.Items.AddRange(new ToolStripItem[]{allOn,allOff,modes,total,logMenu,new ToolStripSeparator()});
- InitUpdates();
+ InitHealth(); InitAlerts(); InitUpdates();
  menu.Items.Add("Tắt và thoát",null,Quit);
  ConfigureMenu();
  tray.ContextMenuStrip=menu;
@@ -376,10 +376,14 @@ partial class Helper:ApplicationContext {
  Application.ApplicationExit+=delegate{Listen(0);};
  timer.Interval=250;
  timer.Tick+=async delegate{
- if(Paused){status.Text="Tạm dừng khi khóa, ngủ hoặc ngắt phiên.";return;}
- if(busy){if(sinceScan.ElapsedMilliseconds>8000)status.Text="RoomieHome phản hồi chậm. Không gửi thêm thao tác.";return;}
+ if(autoPending && available!=null && IdleForUpdate()){autoPending=false;await Install();return;}
+ if(Paused){Observe(null,0);status.Text="Tạm dừng khi khóa, ngủ hoặc ngắt phiên.";return;}
+ if(busy && !closing && !updating && !invoking && sinceScan.ElapsedMilliseconds>90000 && guard!=null && !guard.HasExited){
+     closing=true;timer.Stop();Listen(0);Recovery.Log("Quét kẹt trên 90 giây. Khởi động lại.");tray.Dispose();ExitThread();return;
+ }
+ if(busy){if(!closing && !updating && sinceScan.ElapsedMilliseconds>30000)Observe("Quét bị kẹt hơn 30 giây. Kiểm tra RoomieHome và mở lại RMH nếu cần.",0);if(sinceScan.ElapsedMilliseconds>8000)status.Text="RoomieHome phản hồi chậm. Không gửi thêm thao tác.";return;}
  if(updating||closing)return;
- if(active==0&&!writeOn&&!webOn&&!CodexOn&&pending==null){Listen(0);return;}
+ if(active==0&&!writeOn&&!webOn&&!CodexOn&&pending==null){Observe(null,0);Listen(0);return;}
  if(sinceScan.ElapsedMilliseconds < (changed?850:pending!=null?1500:3000))return;
  sinceScan.Restart();
  changed=false;
@@ -387,6 +391,7 @@ partial class Helper:ApplicationContext {
  try{
  string msg=await Task.Run(()=>Scan(v));
  if(!closing && ((active==0?-1:active)==v || before!=count)){
+ if(!Paused && !updating)Observe(Issue(msg),msg.StartsWith("Chưa rõ kết quả")?0:30000);
  UpdateUI(DateTime.Now.ToString("HH:mm:ss")+" • "+msg);
  }
  if(!closing && before!=count)Save();
@@ -396,11 +401,12 @@ partial class Helper:ApplicationContext {
  }
  static bool created;
  [STAThread]static void Main(string[] args){
+ if(args.Length>0&&args[0]=="/watch"){Recovery.Watch(args);return;}
  Application.EnableVisualStyles();
  if(args.Length==1 && args[0]=="/test"){using(var output=new StreamWriter(Console.OpenStandardOutput(),new System.Text.UTF8Encoding(false)))output.WriteLine(new Helper().Scan(0));return;}
  using(instance=new System.Threading.Mutex(false,InstanceName,out created)){
  if(!created){MessageBox.Show("Công cụ đã chạy. Xem khay hệ thống cạnh đồng hồ. Hãy đóng bản cũ trước.");return;}
- var h=new Helper();h.Setup(args.Length>0);Ready(args);Application.Run(h);
+ var h=new Helper();h.Setup(args.Length>0);Ready(args);h.BeginHealth(args);Application.Run(h);
  }
  }
 }
