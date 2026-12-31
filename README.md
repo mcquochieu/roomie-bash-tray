@@ -1,6 +1,11 @@
 # RoomieBash Tray
 
-**Windows 1.4.13** · Mở RMH → Kiểm tra cập nhật → Cập nhật ngay. Máy mới tải [RMH-Setup.exe](https://github.com/mcquochieu/roomie-bash-tray/releases/latest/download/RMH-Setup.exe).
+**Windows 1.4.14** · Mở RMH → Kiểm tra cập nhật → Cập nhật ngay. Máy mới tải [RMH-Setup.exe](https://github.com/mcquochieu/roomie-bash-tray/releases/latest/download/RMH-Setup.exe).
+
+- Khi đang tự duyệt, chọn **Hẹn tắt**, nhập số phút hoặc chọn nhanh 5, 15, 30, 60 phút. Hết giờ RMH dừng mọi chế độ tự duyệt và tiếp tục chạy nền. Thao tác đã gửi trước đó vẫn có thể hoàn tất.
+- **Hẹn bật lại** tạm dừng ngay và bật lại các chế độ đã chọn khi đến giờ và phiên Windows sẵn sàng.
+- Xem đồng hồ giờ, phút, giây và giờ thực hiện trên cửa sổ chính. Khi chạy nền, xem thời gian còn lại ở biểu tượng cạnh đồng hồ. Mỗi lần duy trì một lịch. Có thể đổi giờ hoặc hủy trực tiếp. Hủy hẹn tắt giữ nguyên chế độ đang bật. Hủy hẹn bật lại giữ tắt.
+- Thoát hẳn sẽ hủy lịch. Trong khi hẹn tắt, Bash không tự bật lại sau khi thoát. Bản macOS giữ nguyên.
 
 - RMH ghi nhớ mã giao diện của thẻ, tiêu đề và hai nút trong phiên. Nếu RoomieHome thay riêng nút Cho phép, RMH sẽ bỏ qua thẻ đã gửi. Không cần cài thêm, không lưu nội dung lệnh.
 - Khi toàn bộ mã thay đổi hoặc RMH khởi động lại, cùng yêu cầu có thể được nhận diện là mới. Nếu một mã được dùng lại, thẻ mới có thể bị bỏ qua. Kiểm tra thủ công khi chưa rõ kết quả.

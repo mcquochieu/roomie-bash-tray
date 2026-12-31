@@ -65,28 +65,46 @@ partial class Helper {
         ShowHome();
         if(!updating&&!checking)await Check(false);
     }
+    Label clockLabel,actionLabel,dueLabel,stateLabel;
+    Button stopButton,cancelButton;
+    static Button ActionButton(string text,int x,int y,int w,Color bg,Color fg){
+        var b=new Button{Text=text,FlatStyle=FlatStyle.Flat,BackColor=bg,ForeColor=fg,Cursor=Cursors.Hand,Font=new Font("Segoe UI",10,FontStyle.Bold)};
+        b.FlatAppearance.BorderSize=0;b.SetBounds(x,y,w,42);return b;
+    }
+    static Label Line(string text,int x,int y,int w,int h,float size,Color color){
+        var l=new Label{Text=text,Font=new Font("Segoe UI",size,FontStyle.Bold),ForeColor=color,TextAlign=ContentAlignment.MiddleLeft};
+        l.SetBounds(x,y,w,h);return l;
+    }
     void ShowHome(){
         interactive=true;
         if(home==null){
-            home=new Form{Text="RMH",Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath),StartPosition=FormStartPosition.CenterScreen,
-                AutoScaleMode=AutoScaleMode.Dpi,Font=new Font("Segoe UI",10),BackColor=Color.White,ClientSize=new Size(460,292),
+            Color navy=Color.FromArgb(21,40,73),blue=Color.FromArgb(31,83,180),pale=Color.FromArgb(232,239,250);
+            home=new Form{Text="RMH  •  Tự duyệt",Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath),StartPosition=FormStartPosition.CenterScreen,
+                AutoScaleMode=AutoScaleMode.Dpi,Font=new Font("Segoe UI",10),BackColor=Color.White,ClientSize=new Size(484,472),
                 FormBorderStyle=FormBorderStyle.FixedSingle,MaximizeBox=false};
-            var title=new Label{Text="RMH    /    v"+ReleaseInfo.Current.ToString(3),Font=new Font("Segoe UI",14,FontStyle.Bold),ForeColor=Color.FromArgb(25,61,123)};
-            title.SetBounds(24,16,410,36);
-            caption=new Label{Font=new Font("Segoe UI",11,FontStyle.Bold)};
-            caption.SetBounds(24,60,416,34);
-            info=new Label{ForeColor=Color.DimGray};
-            info.SetBounds(24,98,414,60);
-            installButton=new Button{BackColor=Color.FromArgb(25,61,123),ForeColor=Color.White,FlatStyle=FlatStyle.Flat};
-            installButton.SetBounds(24,169,222,44);
-            installButton.Click+=async delegate{if(available!=null)await Install();else await Check(true);};
-            var options=new Button{Text="Tùy chọn RMH"};
-            options.SetBounds(258,169,178,44);
-            options.Click+=delegate{if(!updating)menu.Show(options,new Point(0,options.Height));};
-            scheduleButton=new Button{Text="Hẹn bật lại…"};
-            scheduleButton.SetBounds(24,225,412,42);
+            home.SuspendLayout();
+            var title=Line("RMH   /   v"+ReleaseInfo.Current.ToString(3),22,12,202,38,14,navy);
+            stateLabel=Line("",225,14,234,34,10,blue);stateLabel.TextAlign=ContentAlignment.MiddleRight;
+            var card=new Panel{BackColor=navy};card.SetBounds(24,60,436,162);
+            actionLabel=Line("",18,10,397,28,10,Color.White);
+            clockLabel=Line("",16,35,404,70,32,Color.White);
+            dueLabel=Line("",18,108,400,40,10,Color.FromArgb(208,222,245));
+            card.Controls.AddRange(new Control[]{actionLabel,clockLabel,dueLabel});
+            scheduleButton=ActionButton("Hẹn bật lại",24,236,212,blue,Color.White);
+            stopButton=ActionButton("Hẹn tắt",248,236,212,Color.FromArgb(255,235,221),Color.FromArgb(151,59,13));
+            cancelButton=ActionButton("Hủy hẹn",24,286,436,pale,navy);
             scheduleButton.Click+=delegate{PickTime();};
-            home.Controls.AddRange(new Control[]{title,caption,info,installButton,options,scheduleButton});
+            stopButton.Click+=delegate{PickTime(true);};
+            cancelButton.Click+=delegate{CancelSchedule();};
+            caption=Line("",22,340,440,28,10,navy);
+            info=new Label{ForeColor=Color.DimGray,Font=new Font("Segoe UI",9)};
+            info.SetBounds(24,370,436,40);
+            installButton=ActionButton("Kiểm tra cập nhật",24,414,212,pale,navy);
+            installButton.Click+=async delegate{if(available!=null)await Install();else await Check(true);};
+            var options=ActionButton("Tùy chọn RMH",248,414,212,pale,navy);
+            options.Click+=delegate{if(!updating)menu.Show(options,new Point(0,options.Height));};
+            home.Controls.AddRange(new Control[]{title,stateLabel,card,scheduleButton,stopButton,cancelButton,caption,info,installButton,options});
+            home.AutoScaleDimensions=new SizeF(96,96);home.ResumeLayout(true);
             home.FormClosing+=delegate(object s,FormClosingEventArgs e){
                 if(e.CloseReason==CloseReason.UserClosing&&!closing){e.Cancel=true;home.Hide();interactive=false;}
             };
@@ -102,6 +120,6 @@ partial class Helper {
         info.Text=available!=null?"RMH sẽ tự mở lại sau khi cập nhật. Các chế độ chỉ bật trong phiên sẽ tắt khi mở lại.":"Đóng cửa sổ này để tiếp tục chạy nền. Mở lại bằng biểu tượng RMH trên Desktop.";
         installButton.Text=updating?"Đang cập nhật…":available!=null?"Cập nhật ngay":"Kiểm tra cập nhật";
         installButton.Enabled=!updating&&!checking;
-        scheduleButton.Enabled=!updating;TimerDisplay();
+        TimerDisplay();
     }
 }

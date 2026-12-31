@@ -20,6 +20,15 @@ partial class Helper {
        SetSchedule(ResumeMode.Read,n,now);
        if(ResumeDue(now+n*60000L-1)||!ResumeDue(now+n*60000L)||CurrentModes()!=ResumeMode.Read)throw new Exception("long duration");
     }
+    SetAll(true);ScheduleStop(90,now);
+    if(Duration(5400000)!="01:30:00"||Duration(1)!="00:00:01"||Duration(0)!="00:00:00"||StopDue(now+5399999)||CurrentModes()==0)throw new Exception("early stop");
+    CancelSchedule();if(StopDue(now+5400000)||CurrentModes()==0)throw new Exception("cancel stop");
+    ScheduleStop(1,now);ScheduleStop(2,now);
+    locked=true;busy=true;scheduling=true;
+    if(StopDue(now+60000)||!StopDue(now+120000)||StopDue(now+120001)||CurrentModes()!=0)throw new Exception("stop");
+    locked=false;busy=false;scheduling=false;
+    SetAll(true);ScheduleStop(2,now);SetAll(false);if(StopAt!=0)throw new Exception("manual off");
+    Console.WriteLine("PASS stop, reschedule, manual off, lock, busy, countdown");
     Console.WriteLine("PASS timer, lock, restore, cancel, reschedule");
  }
  internal void VerifyHome(){
@@ -54,9 +63,14 @@ partial class Helper {
     using(openRequest=new EventWaitHandle(false,EventResetMode.AutoReset,OpenName)){
        if(!SignalOpen()||!openRequest.WaitOne(500))throw new Exception("open");
     }
-    available=new ReleaseInfo{Version=new Version("1.4.14.0")};
+    available=new ReleaseInfo{Version=new Version("1.4.15.0")};
     ShowHome();Application.DoEvents();
-    if(!home.Visible||!caption.Text.Contains("1.4.14")||!installButton.Enabled||installButton.Text!="Cập nhật ngay")throw new Exception("UI");
+    if(!home.Visible||!caption.Text.Contains("1.4.15")||!installButton.Enabled||installButton.Text!="Cập nhật ngay")throw new Exception("UI");
+    SetAll(true);ScheduleStop(90,GetTickCount64());
+    if(!cancelButton.Visible||!actionLabel.Text.Contains("TẮT")||!clockLabel.Text.StartsWith("01:"))throw new Exception("stop UI");
+    CancelSchedule();SetSchedule(ResumeMode.Read,15,GetTickCount64());
+    if(!actionLabel.Text.Contains("BẬT")||stopButton.Enabled||!dueLabel.Text.Contains("lúc"))throw new Exception("resume UI");
+    CancelSchedule();
     home.Close();if(home.Visible)throw new Exception("hide");
     ShowHome();if(!home.Visible)throw new Exception("reopen");
     home.Dispose();
