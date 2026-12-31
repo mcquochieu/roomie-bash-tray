@@ -8,7 +8,9 @@ Tiện ích độc lập cho RoomieHome tiếng Việt trên Windows và macOS (
 
 > **Cảnh báo** Khi bật, tiện ích chấp nhận mọi yêu cầu Bash nhận diện được, kể cả lệnh có thể xoá tệp hoặc gửi dữ liệu. Tiện ích không kiểm tra nội dung lệnh. Chỉ bật khi bạn tin tưởng nguồn lệnh.
 
-## Windows 1.3.0 · Cập nhật trong ứng dụng
+## Windows 1.3.1 · Cập nhật trong ứng dụng
+
+Từ bản 1.3.0, mở menu RMH cạnh đồng hồ, chọn **Kiểm tra cập nhật**, mở lại menu rồi chọn **Cập nhật ngay**. Bản 1.3.1 giảm số lần quét khi chờ, bỏ qua hộp thoại có nhiều tiêu đề và giới hạn thời gian chờ khi khởi động bản cập nhật.
 
 Tải EXE một lần từ đầu trang. Thoát bản cũ, đặt bản mới cùng tên vào thư mục cũ và giữ tệp .state nếu muốn giữ bộ đếm. Khi mở và mỗi 24 giờ, RMH kiểm tra GitHub Releases. Khi thấy **Cập nhật ngay**, bấm để tải, kiểm tra SHA-256 và phiên bản rồi khởi động lại. Có thể kiểm tra thủ công từ menu. Nếu máy chặn mạng, thử lại sau. Cần thư mục có quyền ghi.
 

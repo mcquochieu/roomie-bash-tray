@@ -8,8 +8,8 @@ using System.Diagnostics;
 using System.Windows.Forms;
 using System.Threading.Tasks;
 using System.Threading;
-[assembly:System.Reflection.AssemblyVersion("1.3.0.0")]
-[assembly:System.Reflection.AssemblyFileVersion("1.3.0.0")]
+[assembly:System.Reflection.AssemblyVersion("1.3.1.0")]
+[assembly:System.Reflection.AssemblyFileVersion("1.3.1.0")]
 
 internal sealed class ReleaseInfo {
     const string Repo="https://github.com/mcquochieu/roomie-bash-tray/releases/";
@@ -116,7 +116,7 @@ partial class Helper {
         Check(false).ContinueWith(t=>Debug.WriteLine(t.Exception),TaskContinuationOptions.OnlyOnFaulted);
     }
     async Task Check(bool manual){
-        if(checking||updating)return;
+        if(closing||checking||updating)return;
         checking=true;update.Enabled=false;update.Text="Đang kiểm tra…";
         try{
             var info=await Task.Run(()=>ReleaseInfo.Latest());
@@ -134,15 +134,17 @@ partial class Helper {
         }finally{checking=false;update.Enabled=true;}
     }
     async Task Install(){
-        if(updating || checking || available==null)return;
+        if(closing || updating || checking || available==null)return;
         updating=true;update.Enabled=false;update.Text="Đang tải và kiểm tra…";
         string exe=Application.ExecutablePath;
         string next=exe+"."+Guid.NewGuid().ToString("N")+".tmp";
         try{
             await Task.Run(()=>available.Download(next));
-            while(busy)await Task.Delay(100);
+            for(int i=0;busy && i<100;i++)await Task.Delay(100);
+            if(busy)throw new IOException("Giao diện chưa phản hồi. Hãy thử lại sau.");
+            if(closing)return;
             tray.Visible=false;
-            available.Swap(exe,next,delegate{
+            await Task.Run(()=>available.Swap(exe,next,delegate{
                 string id=Guid.NewGuid().ToString("N");
                 using(var ready=new EventWaitHandle(false,EventResetMode.ManualReset,"RMHReady"+id)){
                     instance.Dispose();
@@ -159,11 +161,11 @@ partial class Helper {
                         }
                     }catch{instance=new Mutex(false,InstanceName);throw;}
                 }
-            });
+            }));
             daily.Stop();timer.Stop();tray.Dispose();ExitThread();
         }catch(Exception e){
             tray.Visible=true;
-            update.Text="Cập nhật ngay • v"+available.Version.ToString(3);
+            available=null;update.Text=CheckTitle;
             update.Enabled=true;updating=false;
             MessageBox.Show("Không cập nhật được. Kiểm tra kết nối và quyền ghi thư mục.\n"+e.Message,"RMH");
         }finally{
