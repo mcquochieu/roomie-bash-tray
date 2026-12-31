@@ -157,18 +157,32 @@ partial class Helper:ApplicationContext {
      var local=card.FindAll(TreeScope.Descendants,AllowButton);
      return local.Count==1 && local[0].Equals(button);
  }
- static string CardKind(A card){
+ bool AlreadySent(string[] keys){
+     foreach(string key in keys)if(sentButtons.ContainsKey(key))return true;
+     return false;
+ }
+ bool ReserveCard(string[] keys){
+     lock(sentButtons){
+         if(AlreadySent(keys))return false;
+         foreach(string key in keys)sentButtons.TryAdd(key,0);
+         return true;
+     }
+ }
+ static string CardKind(A card,A button,out string[] keys){
+     keys=null;
+     A reject=null,title=null;
      int rejects=0, titles=0;
      string label=null;
      foreach(A item in card.FindAll(TreeScope.Descendants,CardFields)){
          if(!Usable(item))continue;
          string name=item.Current.Name;
-         if(name=="Từ chối")rejects++;
-         else{titles++;label=name;}
+         if(name=="Từ chối"){rejects++;reject=item;}
+         else{titles++;label=name;title=item;}
      }
      if(rejects>1 || titles>1)return "";
      if(rejects!=1 || titles!=1 || label==null || !label.StartsWith(Prefix,StringComparison.Ordinal))return null;
-     return label.Substring(Prefix.Length);
+     keys=new[]{ButtonKey(button),"card/"+ButtonKey(card),"title/"+ButtonKey(title),"reject/"+ButtonKey(reject)};
+ return label.Substring(Prefix.Length);
  }
  static bool UniqueTarget(int expected){
      var candidates=Process.GetProcessesByName("DOHAGI TECH");
@@ -255,10 +269,12 @@ partial class Helper:ApplicationContext {
  for(int i=0;i<16;i++){
  card=TreeWalker.RawViewWalker.GetParent(card);
  if(card==null || card.Equals(root) || card.Current.ControlType==ControlType.Document)break;
- string kind=CardKind(card);
+ string[] keys;
+ string kind=CardKind(card,yes,out keys);
  if(kind==null)continue;
  if(kind=="" || !OwnsButton(card,yes)){reason="Hộp thoại có nhiều yêu cầu. Bỏ qua.";break;}
  
+ if(AlreadySent(keys)){reason="Thẻ này đã được gửi. Không bấm lặp.";break;}
  bool read=kind=="Read", edit=kind=="Edit", task=kind=="Codex Task", web=kind=="WebSearch", write=kind=="Write";
  if(!read&&!edit&&!task&&!web&&!write&&kind!="Bash"&&kind!="WebFetch")return "Loại yêu cầu không hỗ trợ.";
  if(v!=0 && (!ModeEnabled(kind))){reason=kind+" đang tắt. Cần duyệt thủ công.";break;}
@@ -281,12 +297,13 @@ partial class Helper:ApplicationContext {
  if(!yes.TryGetCurrentPattern(InvokePattern.Pattern,out pattern)){reason="Windows không hỗ trợ gọi trực tiếp nút này.";break;}
  
 
- if(CardKind(card)!=kind || !OwnsButton(card,yes) || ButtonKey(yes)!=id)return "Yêu cầu vừa thay đổi. Bỏ qua.";
+ string[] currentKeys;
+ if(CardKind(card,yes,out currentKeys)!=kind || !OwnsButton(card,yes) || keys[0]!=id || !System.Linq.Enumerable.SequenceEqual(keys,currentKeys))return "Yêu cầu vừa thay đổi. Bỏ qua.";
  if(scheduling || (visit!=null && (!routeOn || !StillIdle(hwnd,visit.Input))) || closing || IsIconic(hwnd)!=minimized || (minimized&&!allowMinimized) || Paused || (active==0?-1:active)!=v || (!ModeEnabled(kind)))return "Đã dừng";
  if(!Usable(yes) || yes.Current.Name!="Cho phép" || !yes.Current.IsEnabled)return "Nút đã thay đổi. Bỏ qua.";
  bool wasBack=GetForegroundWindow()!=hwnd;
  // Reserve before Invoke, even if the provider later reports an ambiguous failure.
- if(!sentButtons.TryAdd(id,0))return "Đã gửi yêu cầu này. Không bấm lặp.";
+ if(!ReserveCard(keys))return "Đã gửi yêu cầu này. Không bấm lặp.";
  invoking=true;try{if(closing||scheduling)return "Đã dừng";((InvokePattern)pattern).Invoke();}catch{if(task&&!continuous)CodexOn=false;return "Chưa rõ kết quả. Kiểm tra thủ công, không bấm lại."; }finally{invoking=false;}
  lastResult=TimeNote(kind+(wasBack?" • Gửi khi chạy nền":" • Gửi khi mở phía trước"));
  if(task){

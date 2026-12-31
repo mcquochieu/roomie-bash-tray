@@ -8,8 +8,8 @@ using System.Diagnostics;
 using System.Windows.Forms;
 using System.Threading.Tasks;
 using System.Threading;
-[assembly:System.Reflection.AssemblyVersion("1.4.12.0")]
-[assembly:System.Reflection.AssemblyFileVersion("1.4.12.0")]
+[assembly:System.Reflection.AssemblyVersion("1.4.13.0")]
+[assembly:System.Reflection.AssemblyFileVersion("1.4.13.0")]
 
 internal sealed class ReleaseInfo {
     const string Repo="https://github.com/mcquochieu/roomie-bash-tray/releases/";

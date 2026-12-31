@@ -54,9 +54,9 @@ partial class Helper {
     using(openRequest=new EventWaitHandle(false,EventResetMode.AutoReset,OpenName)){
        if(!SignalOpen()||!openRequest.WaitOne(500))throw new Exception("open");
     }
-    available=new ReleaseInfo{Version=new Version("1.4.13.0")};
+    available=new ReleaseInfo{Version=new Version("1.4.14.0")};
     ShowHome();Application.DoEvents();
-    if(!home.Visible||!caption.Text.Contains("1.4.13")||!installButton.Enabled||installButton.Text!="Cập nhật ngay")throw new Exception("UI");
+    if(!home.Visible||!caption.Text.Contains("1.4.14")||!installButton.Enabled||installButton.Text!="Cập nhật ngay")throw new Exception("UI");
     home.Close();if(home.Visible)throw new Exception("hide");
     ShowHome();if(!home.Visible)throw new Exception("reopen");
     home.Dispose();

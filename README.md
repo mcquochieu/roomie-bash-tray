@@ -1,9 +1,10 @@
 # RoomieBash Tray
 
-**Windows 1.4.12** · Mở RMH → Kiểm tra cập nhật → Cập nhật ngay. Máy mới tải [RMH-Setup.exe](https://github.com/mcquochieu/roomie-bash-tray/releases/latest/download/RMH-Setup.exe).
+**Windows 1.4.13** · Mở RMH → Kiểm tra cập nhật → Cập nhật ngay. Máy mới tải [RMH-Setup.exe](https://github.com/mcquochieu/roomie-bash-tray/releases/latest/download/RMH-Setup.exe).
 
-- RMH nhớ từng nút đã gửi trong phiên ngay cả khi Windows tạm thời không thấy nút. Nếu kết quả chưa rõ, kiểm tra thủ công trước khi tiếp tục.
-- Giới hạn áp dụng theo mã nút Windows. Khi mở lại RMH hoặc RoomieHome tạo nút mới cho cùng yêu cầu, mã có thể thay đổi. Nếu mã được dùng lại cho yêu cầu khác, RMH có thể bỏ qua. Chưa thử trên RoomieHome thật. Bản macOS giữ nguyên.
+- RMH ghi nhớ mã giao diện của thẻ, tiêu đề và hai nút trong phiên. Nếu RoomieHome thay riêng nút Cho phép, RMH sẽ bỏ qua thẻ đã gửi. Không cần cài thêm, không lưu nội dung lệnh.
+- Khi toàn bộ mã thay đổi hoặc RMH khởi động lại, cùng yêu cầu có thể được nhận diện là mới. Nếu một mã được dùng lại, thẻ mới có thể bị bỏ qua. Kiểm tra thủ công khi chưa rõ kết quả.
+- Đã kiểm tra bằng thẻ mô phỏng trên Windows. Chưa thử trên RoomieHome thật. Bản macOS giữ nguyên.
 
 - Chọn **Hẹn bật lại** ngay trên cửa sổ RMH hoặc menu cạnh đồng hồ. Chọn 5, 15, 30, 60 phút hoặc nhập số phút mong muốn từ 1 phút, kể cả 90, 120 hoặc 15.000 phút. Kiểm tra các chế độ rồi nhấn **Đặt hẹn** để tạm dừng ngay. Nếu vừa tắt tất cả, RMH gợi ý lại các công cụ trong phiên.
 - Xem đếm ngược trong RMH. Mở **Tùy chọn RMH** để đổi giờ, bật lại ngay hoặc hủy hẹn và giữ tắt.
