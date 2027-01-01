@@ -1,6 +1,9 @@
 # RoomieBash Tray
 
-**Windows 1.4.14** · Mở RMH → Kiểm tra cập nhật → Cập nhật ngay. Máy mới tải [RMH-Setup.exe](https://github.com/mcquochieu/roomie-bash-tray/releases/latest/download/RMH-Setup.exe).
+**Windows 1.4.15** · Mở RMH → Kiểm tra cập nhật → Cập nhật ngay. Máy mới tải [RMH-Setup.exe](https://github.com/mcquochieu/roomie-bash-tray/releases/latest/download/RMH-Setup.exe).
+
+- Trong **Hẹn bật lại**, bấm **Chọn tất cả** để đánh dấu cả 10 mục, gồm Codex Task liên tục, chuyển chat có chấm cam và duyệt khi thu nhỏ. Có thể **Bỏ chọn tất cả** hoặc chỉnh từng mục trước khi bấm **Đặt hẹn**. Chỉ chọn những quyền phù hợp với các dự án tin cậy.
+- Đã thử chọn, bỏ chọn, chỉnh từng mục và xác nhận trên cửa sổ hẹn giờ Windows. Gói macOS giữ nguyên.
 
 - Khi đang tự duyệt, chọn **Hẹn tắt**, nhập số phút hoặc chọn nhanh 5, 15, 30, 60 phút. Hết giờ RMH dừng mọi chế độ tự duyệt và tiếp tục chạy nền. Thao tác đã gửi trước đó vẫn có thể hoàn tất.
 - **Hẹn bật lại** tạm dừng ngay và bật lại các chế độ đã chọn khi đến giờ và phiên Windows sẵn sàng.

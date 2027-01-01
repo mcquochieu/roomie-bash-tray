@@ -31,7 +31,36 @@ partial class Helper {
     Console.WriteLine("PASS stop, reschedule, manual off, lock, busy, countdown");
     Console.WriteLine("PASS timer, lock, restore, cancel, reschedule");
  }
+ void VerifySelection(){
+    Exception failure=null;
+    using(var tick=new System.Windows.Forms.Timer{Interval=150}){
+       tick.Tick+=delegate{
+          tick.Stop();
+          var dialog=Application.OpenForms[Application.OpenForms.Count-1];
+          try{
+             CheckedListBox list=null;Button all=null,ok=null;
+             foreach(Control c in dialog.Controls){
+                if(c is CheckedListBox)list=(CheckedListBox)c;
+                if(c.Text=="Chọn tất cả")all=(Button)c;
+                if(c.Text=="Đặt hẹn")ok=(Button)c;
+             }
+             all.PerformClick();
+             if(list.CheckedItems.Count!=10||all.Text!="Bỏ chọn tất cả"||resumeAt!=0||CurrentModes()!=0)throw new Exception("select");
+             all.PerformClick();
+             if(list.CheckedItems.Count!=0||all.Text!="Chọn tất cả")throw new Exception("clear");
+             all.PerformClick();list.SetItemChecked(9,false);
+             if(all.Text!="Chọn tất cả"||list.CheckedItems.Count!=9)throw new Exception("partial");
+             ok.PerformClick();
+          }catch(Exception e){failure=e;dialog.Close();}
+       };
+       tick.Start();PickTime();
+    }
+    if(failure!=null)throw failure;
+    if((int)scheduled!=511||resumeAt==0||CurrentModes()!=0)throw new Exception("selection plan");
+    CancelSchedule();Console.WriteLine("PASS select all, clear, adjust, confirm");
+ }
  internal void VerifyHome(){
+    new Helper().VerifySelection();
     new Helper().VerifyTimer();
     string pref=Application.ExecutablePath+".delay";
     if(File.Exists(pref))File.Delete(pref);
@@ -63,9 +92,9 @@ partial class Helper {
     using(openRequest=new EventWaitHandle(false,EventResetMode.AutoReset,OpenName)){
        if(!SignalOpen()||!openRequest.WaitOne(500))throw new Exception("open");
     }
-    available=new ReleaseInfo{Version=new Version("1.4.15.0")};
+    available=new ReleaseInfo{Version=new Version("1.4.16.0")};
     ShowHome();Application.DoEvents();
-    if(!home.Visible||!caption.Text.Contains("1.4.15")||!installButton.Enabled||installButton.Text!="Cập nhật ngay")throw new Exception("UI");
+    if(!home.Visible||!caption.Text.Contains("1.4.16")||!installButton.Enabled||installButton.Text!="Cập nhật ngay")throw new Exception("UI");
     SetAll(true);ScheduleStop(90,GetTickCount64());
     if(!cancelButton.Visible||!actionLabel.Text.Contains("TẮT")||!clockLabel.Text.StartsWith("01:"))throw new Exception("stop UI");
     CancelSchedule();SetSchedule(ResumeMode.Read,15,GetTickCount64());

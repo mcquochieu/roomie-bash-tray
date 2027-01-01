@@ -818,11 +818,25 @@ partial class Helper {
                  var b=new Button{Text=n+" phút",Left=x,Top=55,Width=96,Height=34};
                  b.Click+=delegate{minutes.Value=n;};f.Controls.Add(b);x+=104;
              }
-             f.Controls.Add(new Label{Text=stop?"Đến giờ, RMH tắt tất cả chế độ tự duyệt và tiếp tục chạy nền. Thoát hẳn RMH sẽ hủy lịch.":"Chế độ sẽ bật lại trong phiên này",Left=18,Top=101,Width=407,Height=stop?74:25});
-             var choices=new CheckedListBox{CheckOnClick=true,Left=18,Top=126,Width=410,Height=220,IntegralHeight=false};
+             f.Controls.Add(new Label{Text=stop?"Đến giờ, RMH tắt tất cả chế độ tự duyệt và tiếp tục chạy nền. Thoát hẳn RMH sẽ hủy lịch.":"Chế độ sẽ bật lại",Left=18,Top=103,Width=stop?407:240,Height=stop?74:25});
+             var choices=new CheckedListBox{CheckOnClick=true,Left=18,Top=134,Width=410,Height=212,IntegralHeight=false};
              string[] names={"Bash","Codex Task","WebSearch","WebFetch","Write","Edit","Read","Codex Task liên tục (cần chọn Codex Task)","Chuyển chat có chấm cam","Duyệt cả khi thu nhỏ"};
              for(int i=0;i<names.Length;i++)choices.Items.Add(names[i],((int)initial&(1<<i))!=0);
-             if(!stop)f.Controls.Add(choices);else choices.Dispose();
+             if(!stop){
+                 var select=ActionButton("",280,95,148,Color.FromArgb(232,239,250),Color.FromArgb(25,61,123));
+                 select.Height=33;
+                 Action<int> showSelection=n=>select.Text=n==choices.Items.Count?"Bỏ chọn tất cả":"Chọn tất cả";
+                 showSelection(choices.CheckedItems.Count);
+                 choices.ItemCheck+=delegate(object sender,ItemCheckEventArgs e){
+                     // ItemCheck fires before CheckedItems reflects the change.
+                     showSelection(choices.CheckedItems.Count+(e.NewValue==CheckState.Checked?1:0)-(e.CurrentValue==CheckState.Checked?1:0));
+                 };
+                 select.Click+=delegate{
+                     bool check=choices.CheckedItems.Count!=choices.Items.Count;
+                     for(int i=0;i<choices.Items.Count;i++)choices.SetItemChecked(i,check);
+                 };
+                 f.Controls.AddRange(new Control[]{select,choices});
+             }else choices.Dispose();
              if(!stop)f.Controls.Add(new Label{Text="Đặt hẹn sẽ tạm dừng tự duyệt ngay. Khi bật lại, lệnh có thể đọc, sửa, xóa hoặc gửi dữ liệu. Chỉ chọn chế độ cho chat tin cậy. Thoát RMH sẽ hủy hẹn.",Left=18,Top=354,Width=410,Height=90});
              var ok=ActionButton(stop?"Hẹn tắt":"Đặt hẹn",287,stop?180:448,140,Color.FromArgb(31,83,180),Color.White);
              var back=new Button{Text="Quay lại",Left=145,Top=stop?180:448,Width=133,Height=38,DialogResult=DialogResult.Cancel};
