@@ -119,6 +119,11 @@ partial class Helper {
         caption.Text=updating?"Đang tải và kiểm tra bản cập nhật…":available!=null?"Có bản mới  •  v"+available.Version.ToString(3):checking?"Đang kiểm tra phiên bản…":health;
         info.Text=available!=null?"RMH sẽ tự mở lại sau khi cập nhật. Các chế độ chỉ bật trong phiên sẽ tắt khi mở lại.":"Đóng cửa sổ này để tiếp tục chạy nền. Mở lại bằng biểu tượng RMH trên Desktop.";
         installButton.Text=updating?"Đang cập nhật…":available!=null?"Cập nhật ngay":"Kiểm tra cập nhật";
+        bool offered=available!=null&&!updating;
+        caption.ForeColor=offered?Color.FromArgb(17,103,83):Color.FromArgb(21,40,73);
+        installButton.BackColor=offered?Color.FromArgb(31,83,180):Color.FromArgb(232,239,250);
+        installButton.ForeColor=offered?Color.White:Color.FromArgb(21,40,73);
+        if(offered&&(resumeAt!=0||StopAt!=0))info.Text="Hãy chờ hết giờ hoặc hủy hẹn trước khi cập nhật.";
         installButton.Enabled=!updating&&!checking;
         TimerDisplay();
     }

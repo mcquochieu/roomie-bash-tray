@@ -1,13 +1,18 @@
 # RoomieBash Tray
 
-**Windows 1.4.15** · Mở RMH → Kiểm tra cập nhật → Cập nhật ngay. Máy mới tải [RMH-Setup.exe](https://github.com/mcquochieu/roomie-bash-tray/releases/latest/download/RMH-Setup.exe).
+**Windows 1.4.16** · Mở RMH → Kiểm tra cập nhật → Cập nhật ngay. Máy mới tải [RMH-Setup.exe](https://github.com/mcquochieu/roomie-bash-tray/releases/latest/download/RMH-Setup.exe).
+
+- Trong **Hẹn tắt**, chọn 5 phút, đánh dấu **Tự bật lại sau khi tắt (phút)** và nhập 60. RMH chạy thêm 5 phút, nghỉ đủ 60 phút từ lúc tắt rồi bật lại các chế độ đang dùng ngay trước lúc tắt. Lịch chỉ chạy một lần. Có thể nhập hai khoảng thời gian khác. Tắt tất cả thủ công trước hạn hoặc thoát hẳn sẽ hủy lịch. Khi hết giờ nghỉ mà máy đang khóa, RMH chờ mở khóa.
+- RMH kiểm tra GitHub khi khởi động, khi mở lại từ biểu tượng và mỗi 15 phút khi chạy nền. Khi có bản mới, RMH gửi thông báo Windows một lần cho mỗi phiên bản trong phiên chạy. Bấm thông báo để mở RMH. Nếu đang khóa máy, RMH đợi mở khóa.
+- Windows có thể ẩn thông báo. Trong RMH, xem số phiên bản và nút **Cập nhật ngay** màu xanh hoặc chọn cập nhật gần đầu menu cạnh đồng hồ. Khi đã bật tự cài, RMH chờ ít nhất một phút từ lúc gửi thông báo và chỉ cài khi không còn lịch hẹn hoặc chế độ tự duyệt đang bật.
+- Đã thử logic thông báo bằng phiên bản mô phỏng trên Windows. Gói macOS giữ nguyên.
 
 - Trong **Hẹn bật lại**, bấm **Chọn tất cả** để đánh dấu cả 10 mục, gồm Codex Task liên tục, chuyển chat có chấm cam và duyệt khi thu nhỏ. Có thể **Bỏ chọn tất cả** hoặc chỉnh từng mục trước khi bấm **Đặt hẹn**. Chỉ chọn những quyền phù hợp với các dự án tin cậy.
 - Đã thử chọn, bỏ chọn, chỉnh từng mục và xác nhận trên cửa sổ hẹn giờ Windows. Gói macOS giữ nguyên.
 
 - Khi đang tự duyệt, chọn **Hẹn tắt**, nhập số phút hoặc chọn nhanh 5, 15, 30, 60 phút. Hết giờ RMH dừng mọi chế độ tự duyệt và tiếp tục chạy nền. Thao tác đã gửi trước đó vẫn có thể hoàn tất.
 - **Hẹn bật lại** tạm dừng ngay và bật lại các chế độ đã chọn khi đến giờ và phiên Windows sẵn sàng.
-- Xem đồng hồ giờ, phút, giây và giờ thực hiện trên cửa sổ chính. Khi chạy nền, xem thời gian còn lại ở biểu tượng cạnh đồng hồ. Mỗi lần duy trì một lịch. Có thể đổi giờ hoặc hủy trực tiếp. Hủy hẹn tắt giữ nguyên chế độ đang bật. Hủy hẹn bật lại giữ tắt.
+- Xem đồng hồ giờ, phút, giây và giờ thực hiện trên cửa sổ chính. Khi chạy nền, xem thời gian còn lại ở biểu tượng cạnh đồng hồ. Có thể ghép hẹn tắt và bật lại trong cùng một lịch. Có thể đổi giờ hoặc hủy trực tiếp. Hủy hẹn tắt giữ nguyên chế độ đang bật. Hủy hẹn bật lại giữ tắt.
 - Thoát hẳn sẽ hủy lịch. Trong khi hẹn tắt, Bash không tự bật lại sau khi thoát. Bản macOS giữ nguyên.
 
 - RMH ghi nhớ mã giao diện của thẻ, tiêu đề và hai nút trong phiên. Nếu RoomieHome thay riêng nút Cho phép, RMH sẽ bỏ qua thẻ đã gửi. Không cần cài thêm, không lưu nội dung lệnh.

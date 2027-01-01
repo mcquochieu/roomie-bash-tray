@@ -330,7 +330,7 @@ partial class Helper:ApplicationContext {
  bool on=active!=0;
  int enabled=(on?1:0)+(CodexOn?1:0)+(webOn?1:0)+(writeOn?1:0)+(editOn?1:0)+(readOn?1:0)+(fetchOn?1:0);
  allOn.Visible=!(enabled==7 && continuous);
- if(enabled==0)StopAt=0;
+ if(enabled==0){StopAt=0;pauseMinutes=0;}
  allOff.Visible=enabled>0||routeOn;
  modes.Text="Tùy chọn  ("+enabled+"/7) • Chuyển chat "+(routeOn?"bật":"tắt");
  fetchItem.Checked=fetchOn;
@@ -501,9 +501,10 @@ partial class Helper:ApplicationContext {
  if(StopAt!=0){if(StopDue(GetTickCount64()))return;TimerDisplay();}
  if(scheduling)return;
  if(openRequest.WaitOne(0))OpenHome();
+ if(notifyLater)DeliverNotice(ShowReleaseNotice);
  if(resumeAt!=0&&!ResumeDue(GetTickCount64())){TimerDisplay();return;}
- if(notifyLater&&!Paused&&!closing){notifyLater=false;ShowHome();}
- if(autoPending && available!=null && IdleForUpdate()){autoPending=false;await Install();return;}
+
+ if(CanAutoInstall(GetTickCount64())){autoPending=false;await Install();return;}
  if(Paused){ObservePending(false);Observe(null,0);status.Text="Tạm dừng khi khóa, ngủ hoặc ngắt phiên.";return;}
  if(busy && !closing && !updating && !invoking && sinceScan.ElapsedMilliseconds>90000 && guard!=null && !guard.HasExited){
      closing=true;timer.Stop();Listen(0);Recovery.Log("Quét kẹt trên 90 giây. Khởi động lại.");tray.Dispose();ExitThread();return;
@@ -710,6 +711,7 @@ partial class Helper {
         (readOn?ResumeMode.Read:0)|(routeOn?ResumeMode.Route:0)|(allowMinimized?ResumeMode.Minimized:0);
  }
  long stopAt;
+ int pauseMinutes;
  long StopAt {get{return System.Threading.Interlocked.Read(ref stopAt);}set{System.Threading.Interlocked.Exchange(ref stopAt,value);}}
  bool StopExpired {get{long at=StopAt;return at!=0&&GetTickCount64()>=at;}}
  readonly ToolStripMenuItem stopItem=new ToolStripMenuItem("Hẹn tắt…");
@@ -726,7 +728,8 @@ partial class Helper {
      string remaining=action+" sau "+Duration(ms);
      if(waiting&&ms==0)remaining="Chờ phiên Windows sẵn sàng";
      cancelItem.Visible=remainingItem.Visible=timed;resumeItem.Visible=waiting;
-     cancelItem.Text=stopping?"Hủy hẹn tắt":"Hủy hẹn và giữ tắt";
+     cancelItem.Text=stopping?(pauseMinutes>0?"Hủy cả hai lịch":"Hủy hẹn tắt"):"Hủy hẹn và giữ tắt";
+     if(stopping&&pauseMinutes>0)remaining+=" • nghỉ "+pauseMinutes+" phút";
      remainingItem.Text=remaining;
      allOn.Enabled=modes.Enabled=!waiting;
      scheduleItem.Text=waiting?"Đổi giờ bật lại…":"Hẹn bật lại…";
@@ -747,17 +750,25 @@ partial class Helper {
      actionLabel.ForeColor=stopping?Color.PeachPuff:Color.Aquamarine;
      actionLabel.Text=timed?(stopping?"TẮT TỰ DUYỆT SAU":"BẬT LẠI SAU"):"HẸN GIỜ";
      clockLabel.Text=timed?Duration(ms):"Chưa đặt hẹn";
-     dueLabel.Text=timed?(ms==0?"Đã đến giờ • Đang chờ xử lý":action+" lúc "+DateTime.Now.AddMilliseconds(ms).ToString("HH:mm:ss  •  dd/MM/yyyy")):
+     string dueText=timed?(ms==0?"Đã đến giờ • Đang chờ xử lý":action+" lúc "+DateTime.Now.AddMilliseconds(ms).ToString("HH:mm:ss  •  dd/MM/yyyy")):
          (running?"Chọn Hẹn tắt để giới hạn thời gian tự duyệt.":"Bật tự duyệt trong Tùy chọn để hẹn tắt.");
+     if(stopping&&pauseMinutes>0)dueText+="\nBật lại sau khi nghỉ "+pauseMinutes+" phút.";
+     dueLabel.Text=dueText;
 
  }
- void ScheduleStop(int minutes,long now){
-     if(minutes<1||resumeAt!=0||(CurrentModes()&Tools)==0)throw new InvalidOperationException();
+ void ScheduleStop(int minutes,long now,int pause=0){
+     if(pause<0||minutes<1||resumeAt!=0||(CurrentModes()&Tools)==0)throw new InvalidOperationException();
+     pauseMinutes=pause;
      StopAt=now+minutes*60000L;
      Save();RefreshHome();TimerDisplay();
  }
  bool StopDue(long now){
      if(StopAt==0||now<StopAt)return false;
+     var modesAtStop=CurrentModes();
+     if(pauseMinutes>0&&(modesAtStop&Tools)!=0){
+         scheduled=remembered=modesAtStop;
+         resumeAt=now+pauseMinutes*60000L;
+     }
      visit=null;SetAll(false);Save();
      UpdateUI("Đã tắt tự duyệt theo lịch.");RefreshHome();return true;
  }
@@ -770,6 +781,7 @@ partial class Helper {
  }
  void CancelSchedule(){
      if(StopAt!=0){
+         pauseMinutes=0;
          if(StopDue(GetTickCount64()))return;
          StopAt=0;Save();UpdateUI("Đã hủy hẹn tắt.");RefreshHome();return;
      }
@@ -806,9 +818,11 @@ partial class Helper {
          var initial=CurrentModes();
          if(resumeAt!=0)initial=scheduled;
          else if((initial&Tools)==0)initial=remembered&~(ResumeMode.Route|ResumeMode.Minimized);
-         using(var f=new Form{Text=stop?"RMH • Hẹn tắt":"RMH • Hẹn bật lại",BackColor=Color.White,StartPosition=FormStartPosition.CenterScreen,ClientSize=new Size(448,stop?240:505),AutoScaleMode=AutoScaleMode.Dpi,Font=new Font("Segoe UI",10),FormBorderStyle=FormBorderStyle.FixedDialog,MinimizeBox=false,MaximizeBox=false}){
+         using(var f=new Form{Text=stop?"RMH • Hẹn tắt":"RMH • Hẹn bật lại",BackColor=Color.White,StartPosition=FormStartPosition.CenterScreen,ClientSize=new Size(448,stop?325:505),AutoScaleMode=AutoScaleMode.Dpi,Font=new Font("Segoe UI",10),FormBorderStyle=FormBorderStyle.FixedDialog,MinimizeBox=false,MaximizeBox=false}){
              f.SuspendLayout();
              var minutes=new NumericUpDown{Minimum=1,Maximum=int.MaxValue,Value=15};
+             long previousDeadline=stop?StopAt:resumeAt;
+             if(previousDeadline>0)minutes.Value=Math.Max(1,(previousDeadline-GetTickCount64()+59999)/60000);
              minutes.SetBounds(154,18,175,30);
              f.Controls.Add(new Label{Text=stop?"Tắt sau (phút)":"Bật lại sau (phút)",Left=18,Top=21,Width=134});
              f.Controls.Add(minutes);
@@ -818,7 +832,16 @@ partial class Helper {
                  var b=new Button{Text=n+" phút",Left=x,Top=55,Width=96,Height=34};
                  b.Click+=delegate{minutes.Value=n;};f.Controls.Add(b);x+=104;
              }
-             f.Controls.Add(new Label{Text=stop?"Đến giờ, RMH tắt tất cả chế độ tự duyệt và tiếp tục chạy nền. Thoát hẳn RMH sẽ hủy lịch.":"Chế độ sẽ bật lại",Left=18,Top=103,Width=stop?407:240,Height=stop?74:25});
+             f.Controls.Add(new Label{Text=stop?"Đến giờ, RMH tắt tất cả chế độ tự duyệt và tiếp tục chạy nền. Thoát hẳn RMH sẽ hủy lịch.":"Chế độ sẽ bật lại",Left=18,Top=103,Width=stop?407:240,Height=stop?55:25});
+             CheckBox restart=null;
+             NumericUpDown pause=null;
+             if(stop){
+                 restart=new CheckBox{Text="Tự bật lại sau khi tắt (phút)",Checked=pauseMinutes>0,Left=18,Top=159,Width=247,Height=32};
+                 pause=new NumericUpDown{Minimum=1,Maximum=int.MaxValue,Value=pauseMinutes>0?pauseMinutes:60,Enabled=restart.Checked};
+                 pause.SetBounds(270,161,158,30);
+                 restart.CheckedChanged+=delegate{pause.Enabled=restart.Checked;};
+                 f.Controls.AddRange(new Control[]{restart,pause,new Label{Text="Thời gian nghỉ tính từ lúc tắt. RMH sẽ bật lại các chế độ đang dùng ngay trước lúc tắt.",Left=18,Top=203,Width=408,Height=56,ForeColor=Color.DimGray}});
+             }
              var choices=new CheckedListBox{CheckOnClick=true,Left=18,Top=134,Width=410,Height=212,IntegralHeight=false};
              string[] names={"Bash","Codex Task","WebSearch","WebFetch","Write","Edit","Read","Codex Task liên tục (cần chọn Codex Task)","Chuyển chat có chấm cam","Duyệt cả khi thu nhỏ"};
              for(int i=0;i<names.Length;i++)choices.Items.Add(names[i],((int)initial&(1<<i))!=0);
@@ -838,12 +861,12 @@ partial class Helper {
                  f.Controls.AddRange(new Control[]{select,choices});
              }else choices.Dispose();
              if(!stop)f.Controls.Add(new Label{Text="Đặt hẹn sẽ tạm dừng tự duyệt ngay. Khi bật lại, lệnh có thể đọc, sửa, xóa hoặc gửi dữ liệu. Chỉ chọn chế độ cho chat tin cậy. Thoát RMH sẽ hủy hẹn.",Left=18,Top=354,Width=410,Height=90});
-             var ok=ActionButton(stop?"Hẹn tắt":"Đặt hẹn",287,stop?180:448,140,Color.FromArgb(31,83,180),Color.White);
-             var back=new Button{Text="Quay lại",Left=145,Top=stop?180:448,Width=133,Height=38,DialogResult=DialogResult.Cancel};
+             var ok=ActionButton(stop?"Hẹn tắt":"Đặt hẹn",287,stop?264:448,140,Color.FromArgb(31,83,180),Color.White);
+             var back=new Button{Text="Quay lại",Left=145,Top=stop?264:448,Width=133,Height=38,DialogResult=DialogResult.Cancel};
              f.Controls.AddRange(new Control[]{back,ok});f.CancelButton=back;
              ok.Click+=delegate{
                  if(stop){
-                     if(!closing&&!updating&&(CurrentModes()&Tools)!=0)ScheduleStop((int)minutes.Value,GetTickCount64());
+                     if(!closing&&!updating&&(CurrentModes()&Tools)!=0)ScheduleStop((int)minutes.Value,GetTickCount64(),restart.Checked?(int)pause.Value:0);
                      f.Close();return;
                  }
                  ResumeMode plan=0;foreach(int i in choices.CheckedIndices)plan|=(ResumeMode)(1<<i);

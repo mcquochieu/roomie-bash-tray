@@ -8,8 +8,8 @@ using System.Diagnostics;
 using System.Windows.Forms;
 using System.Threading.Tasks;
 using System.Threading;
-[assembly:System.Reflection.AssemblyVersion("1.4.15.0")]
-[assembly:System.Reflection.AssemblyFileVersion("1.4.15.0")]
+[assembly:System.Reflection.AssemblyVersion("1.4.16.0")]
+[assembly:System.Reflection.AssemblyFileVersion("1.4.16.0")]
 
 internal sealed class ReleaseInfo {
     const string Repo="https://github.com/mcquochieu/roomie-bash-tray/releases/";
@@ -96,7 +96,29 @@ partial class Helper {
     static Mutex instance;
     const string InstanceName="RoomieHomeBashHelperLocal";
     ToolStripMenuItem update=new ToolStripMenuItem();
-    System.Windows.Forms.Timer daily=new System.Windows.Forms.Timer{Interval=86400000};
+    const int UpdateInterval=15*60*1000;
+    System.Windows.Forms.Timer daily=new System.Windows.Forms.Timer{Interval=UpdateInterval};
+    Version announced;
+    long autoAfter;
+    bool CanAutoInstall(long now){return autoPending&&available!=null&&!notifyLater&&now>=autoAfter&&IdleForUpdate();}
+    void ShowReleaseNotice(string version){
+        tray.ShowBalloonTip(10000,"RMH • Có bản mới v"+version,"Bấm để mở RMH và xem bản cập nhật."+(autoPending?" RMH sẽ tự cài khi đủ điều kiện.":""),ToolTipIcon.Info);
+    }
+    void DeliverNotice(Action<string> show){
+        if(!notifyLater||Paused||closing||updating||scheduling||available==null)return;
+        notifyLater=false;
+        if(announced==available.Version)return;
+        announced=available.Version;
+        autoAfter=GetTickCount64()+60000;
+        try{show(announced.ToString(3));}
+        catch(Exception e){Recovery.Log("Lỗi thông báo cập nhật "+e.GetType().Name);}
+    }
+    void OfferRelease(ReleaseInfo release){
+        available=release;
+        autoPending=autoItem.Checked;
+        update.Text="Cập nhật ngay • v"+release.Version.ToString(3);
+        notifyLater=announced!=release.Version;
+    }
     bool checking,updating,notifyLater;
     ReleaseInfo available;
     string CheckTitle { get {return "Kiểm tra cập nhật • v"+ReleaseInfo.Current.ToString(3);} }
@@ -108,7 +130,8 @@ partial class Helper {
         };
         daily.Tick+=async delegate{await Check(false);};
         daily.Start();
-        menu.Items.Add(update);
+        menu.Items.Insert(0,update);
+        tray.BalloonTipClicked+=delegate{if(!closing&&!Paused&&!scheduling&&available!=null)ShowHome();};
         Application.Idle+=FirstCheck;
     }
     void FirstCheck(object sender,EventArgs e){
@@ -121,19 +144,18 @@ partial class Helper {
         try{
             var info=await Task.Run(()=>ReleaseInfo.Latest());
             if(closing)return;
-            daily.Interval=86400000;updateFailures=0;
+            daily.Interval=UpdateInterval;updateFailures=0;
             if(info.Version>ReleaseInfo.Current){
-                available=info;
-                autoPending=autoItem.Checked;
-                update.Text="Cập nhật ngay • v"+info.Version.ToString(3);
-                if(manual || interactive || !autoPending){if(!Paused)ShowHome();else notifyLater=true;}
+                OfferRelease(info);
+                DeliverNotice(ShowReleaseNotice);
+                if(manual&&!interactive&&!Paused)ShowHome();
             }else{
-                available=null;notifyLater=false;update.Text=CheckTitle;
+                available=null;autoPending=false;notifyLater=false;update.Text=CheckTitle;
                 health="Đang dùng phiên bản mới nhất";if(manual&&!interactive)ShowHome();
             }
         }catch{
             health="Không thể kết nối GitHub. Hãy thử lại.";update.Text=available==null?CheckTitle:"Cập nhật ngay • v"+available.Version.ToString(3);
-            if(!manual && !closing)daily.Interval=++updateFailures<3?900000:86400000;
+            if(!manual && !closing)daily.Interval=++updateFailures<3?300000:UpdateInterval;
             if(!manual && !closing && updateFailures==3)Warn("Ba lần kiểm tra cập nhật thất bại. Kiểm tra mạng rồi chọn Kiểm tra cập nhật.");
             if(manual&&!interactive)ShowHome();
         }finally{checking=false;update.Enabled=true;RefreshHome();}
@@ -171,7 +193,7 @@ partial class Helper {
             StopGuard();daily.Stop();timer.Stop();tray.Dispose();ExitThread();
         }catch(Exception e){
             tray.Visible=true;
-            available=null;notifyLater=false;update.Text=CheckTitle;
+            available=null;autoPending=false;notifyLater=false;update.Text=CheckTitle;
             menu.Enabled=true;update.Enabled=true;updating=false;health="Cập nhật thất bại. Hãy thử lại.";RefreshHome();Recovery.Log("Lỗi cập nhật: "+e.GetType().Name);
             MessageBox.Show("Không cập nhật được. Kiểm tra kết nối và quyền ghi thư mục.\n"+e.Message,"RMH");
         }finally{

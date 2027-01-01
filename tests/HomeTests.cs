@@ -28,6 +28,18 @@ partial class Helper {
     if(StopDue(now+60000)||!StopDue(now+120000)||StopDue(now+120001)||CurrentModes()!=0)throw new Exception("stop");
     locked=false;busy=false;scheduling=false;
     SetAll(true);ScheduleStop(2,now);SetAll(false);if(StopAt!=0)throw new Exception("manual off");
+    SetAll(true);ScheduleStop(5,now,60);
+    fetchOn=false;var beforeStop=CurrentModes();
+    if(StopDue(now+299999)||!StopDue(now+300000)||CurrentModes()!=0||resumeAt!=now+3900000||scheduled!=beforeStop)throw new Exception("5+60 stop");
+    if(ResumeDue(now+3899999)||!ResumeDue(now+3900000)||CurrentModes()!=beforeStop||ResumeDue(now+3900001))throw new Exception("5+60 restart");
+    ScheduleStop(5,now,60);CancelSchedule();
+    if(StopDue(now+300000)||resumeAt!=0||pauseMinutes!=0||CurrentModes()!=beforeStop)throw new Exception("cancel chain");
+    ScheduleStop(5,now,60);SetAll(false);
+    if(StopDue(now+300000)||resumeAt!=0||pauseMinutes!=0)throw new Exception("manual cancel chain");
+    SetAll(true);ScheduleStop(5,now,60);StopDue(now+360000);
+    if(resumeAt!=now+3960000)throw new Exception("late stop");
+    CancelSchedule();if(ResumeDue(now+3960000)||CurrentModes()!=0)throw new Exception("cancel in pause");
+    Console.WriteLine("PASS 5+60, restore exact modes, late stop, cancel in either phase");
     Console.WriteLine("PASS stop, reschedule, manual off, lock, busy, countdown");
     Console.WriteLine("PASS timer, lock, restore, cancel, reschedule");
  }
@@ -59,7 +71,25 @@ partial class Helper {
     if((int)scheduled!=511||resumeAt==0||CurrentModes()!=0)throw new Exception("selection plan");
     CancelSchedule();Console.WriteLine("PASS select all, clear, adjust, confirm");
  }
+ void VerifyReleaseNotice(){
+    int calls=0;Action<string> show=v=>{calls++;};
+    if(daily.Interval!=900000)throw new Exception("period");
+    locked=true;autoItem.Checked=true;
+    var version=new ReleaseInfo{Version=new Version("9.0.0.0")};
+    OfferRelease(version);DeliverNotice(show);
+    if(calls!=0||!notifyLater||CanAutoInstall(long.MaxValue))throw new Exception("locked notice");
+    locked=false;SetSchedule(ResumeMode.Read,15,GetTickCount64());DeliverNotice(show);
+    if(calls!=1||notifyLater||CanAutoInstall(long.MaxValue))throw new Exception("scheduled notice");
+    CancelSchedule();
+    if(CanAutoInstall(autoAfter-1)||!CanAutoInstall(autoAfter))throw new Exception("grace");
+    OfferRelease(version);DeliverNotice(show);
+    if(calls!=1)throw new Exception("repeated");
+    autoItem.Checked=false;OfferRelease(new ReleaseInfo{Version=new Version("9.0.1.0")});DeliverNotice(show);
+    if(calls!=2||!update.Text.Contains("9.0.1")||CanAutoInstall(long.MaxValue))throw new Exception("next version");
+    Console.WriteLine("PASS update interval, lock, timer, grace, one notice per version");
+ }
  internal void VerifyHome(){
+    new Helper().VerifyReleaseNotice();
     new Helper().VerifySelection();
     new Helper().VerifyTimer();
     string pref=Application.ExecutablePath+".delay";
@@ -92,9 +122,9 @@ partial class Helper {
     using(openRequest=new EventWaitHandle(false,EventResetMode.AutoReset,OpenName)){
        if(!SignalOpen()||!openRequest.WaitOne(500))throw new Exception("open");
     }
-    available=new ReleaseInfo{Version=new Version("1.4.16.0")};
+    available=new ReleaseInfo{Version=new Version("1.4.17.0")};
     ShowHome();Application.DoEvents();
-    if(!home.Visible||!caption.Text.Contains("1.4.16")||!installButton.Enabled||installButton.Text!="Cập nhật ngay")throw new Exception("UI");
+    if(!home.Visible||!caption.Text.Contains("1.4.17")||!installButton.Enabled||installButton.Text!="Cập nhật ngay")throw new Exception("UI");
     SetAll(true);ScheduleStop(90,GetTickCount64());
     if(!cancelButton.Visible||!actionLabel.Text.Contains("TẮT")||!clockLabel.Text.StartsWith("01:"))throw new Exception("stop UI");
     CancelSchedule();SetSchedule(ResumeMode.Read,15,GetTickCount64());
