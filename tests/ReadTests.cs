@@ -2,7 +2,7 @@ using System;
 using System.Windows.Forms;
 using System.Threading.Tasks;
 partial class Helper {
- internal void EnableRead(){SetAll(true);if(!readOn||!modes.Text.Contains("7/7"))throw new Exception("all");SetAll(false);if(readOn)throw new Exception("off");SetAll(true);writeOn=false;}
+ internal void EnableRead(){SetAll(true);if(!readOn||!modes.Text.Contains("8/8"))throw new Exception("all");SetAll(false);if(readOn)throw new Exception("off");SetAll(true);writeOn=false;}
  internal static IntPtr fixtureHandle; internal string FixtureScan(int mode){active=7;return Scan(mode);}
 }
 class ReadTests {

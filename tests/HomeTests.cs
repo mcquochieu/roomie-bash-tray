@@ -57,18 +57,18 @@ partial class Helper {
                 if(c.Text=="Đặt hẹn")ok=(Button)c;
              }
              all.PerformClick();
-             if(list.CheckedItems.Count!=10||all.Text!="Bỏ chọn tất cả"||resumeAt!=0||CurrentModes()!=0)throw new Exception("select");
+             if(list.CheckedItems.Count!=11||all.Text!="Bỏ chọn tất cả"||resumeAt!=0||CurrentModes()!=0)throw new Exception("select");
              all.PerformClick();
              if(list.CheckedItems.Count!=0||all.Text!="Chọn tất cả")throw new Exception("clear");
-             all.PerformClick();list.SetItemChecked(9,false);
-             if(all.Text!="Chọn tất cả"||list.CheckedItems.Count!=9)throw new Exception("partial");
+             all.PerformClick();list.SetItemChecked(10,false);
+             if(all.Text!="Chọn tất cả"||list.CheckedItems.Count!=10)throw new Exception("partial");
              ok.PerformClick();
           }catch(Exception e){failure=e;dialog.Close();}
        };
        tick.Start();PickTime();
     }
     if(failure!=null)throw failure;
-    if((int)scheduled!=511||resumeAt==0||CurrentModes()!=0)throw new Exception("selection plan");
+    if((int)scheduled!=1023||resumeAt==0||CurrentModes()!=0)throw new Exception("selection plan");
     CancelSchedule();Console.WriteLine("PASS select all, clear, adjust, confirm");
  }
  void VerifyReleaseNotice(){
@@ -122,9 +122,9 @@ partial class Helper {
     using(openRequest=new EventWaitHandle(false,EventResetMode.AutoReset,OpenName)){
        if(!SignalOpen()||!openRequest.WaitOne(500))throw new Exception("open");
     }
-    available=new ReleaseInfo{Version=new Version("1.4.17.0")};
+    available=new ReleaseInfo{Version=new Version("1.4.18.0")};
     ShowHome();Application.DoEvents();
-    if(!home.Visible||!caption.Text.Contains("1.4.17")||!installButton.Enabled||installButton.Text!="Cập nhật ngay")throw new Exception("UI");
+    if(!home.Visible||!caption.Text.Contains("1.4.18")||!installButton.Enabled||installButton.Text!="Cập nhật ngay")throw new Exception("UI");
     SetAll(true);ScheduleStop(90,GetTickCount64());
     if(!cancelButton.Visible||!actionLabel.Text.Contains("TẮT")||!clockLabel.Text.StartsWith("01:"))throw new Exception("stop UI");
     CancelSchedule();SetSchedule(ResumeMode.Read,15,GetTickCount64());

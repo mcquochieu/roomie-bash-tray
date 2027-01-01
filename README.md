@@ -1,13 +1,16 @@
 # RoomieBash Tray
 
-**Windows 1.4.16** · Mở RMH → Kiểm tra cập nhật → Cập nhật ngay. Máy mới tải [RMH-Setup.exe](https://github.com/mcquochieu/roomie-bash-tray/releases/latest/download/RMH-Setup.exe).
+**Windows 1.4.17** · Mở RMH → Kiểm tra cập nhật → Cập nhật ngay. Máy mới tải [RMH-Setup.exe](https://github.com/mcquochieu/roomie-bash-tray/releases/latest/download/RMH-Setup.exe).
+
+- Thêm **Glob** để duyệt tìm tệp theo mẫu tên. Bật riêng trong **Tùy chọn → Bật tự duyệt Glob**, dùng **Bật tất cả** (8 công cụ) hoặc chọn Glob trong **Hẹn bật lại**. Tên và đường dẫn có thể chứa thông tin riêng tư. Chỉ bật trong dự án tin cậy.
+- RMH nhắm đến nút **Cho phép** từng lần. Kiểm thử với hai thẻ Glob mô phỏng, thẻ có tên gần giống và thẻ Write đang tắt. Chưa thử trên RoomieHome thật. Gói macOS giữ nguyên.
 
 - Trong **Hẹn tắt**, chọn 5 phút, đánh dấu **Tự bật lại sau khi tắt (phút)** và nhập 60. RMH chạy thêm 5 phút, nghỉ đủ 60 phút từ lúc tắt rồi bật lại các chế độ đang dùng ngay trước lúc tắt. Lịch chỉ chạy một lần. Có thể nhập hai khoảng thời gian khác. Tắt tất cả thủ công trước hạn hoặc thoát hẳn sẽ hủy lịch. Khi hết giờ nghỉ mà máy đang khóa, RMH chờ mở khóa.
 - RMH kiểm tra GitHub khi khởi động, khi mở lại từ biểu tượng và mỗi 15 phút khi chạy nền. Khi có bản mới, RMH gửi thông báo Windows một lần cho mỗi phiên bản trong phiên chạy. Bấm thông báo để mở RMH. Nếu đang khóa máy, RMH đợi mở khóa.
 - Windows có thể ẩn thông báo. Trong RMH, xem số phiên bản và nút **Cập nhật ngay** màu xanh hoặc chọn cập nhật gần đầu menu cạnh đồng hồ. Khi đã bật tự cài, RMH chờ ít nhất một phút từ lúc gửi thông báo và chỉ cài khi không còn lịch hẹn hoặc chế độ tự duyệt đang bật.
 - Đã thử logic thông báo bằng phiên bản mô phỏng trên Windows. Gói macOS giữ nguyên.
 
-- Trong **Hẹn bật lại**, bấm **Chọn tất cả** để đánh dấu cả 10 mục, gồm Codex Task liên tục, chuyển chat có chấm cam và duyệt khi thu nhỏ. Có thể **Bỏ chọn tất cả** hoặc chỉnh từng mục trước khi bấm **Đặt hẹn**. Chỉ chọn những quyền phù hợp với các dự án tin cậy.
+- Trong **Hẹn bật lại**, bấm **Chọn tất cả** để đánh dấu cả 11 mục, gồm Codex Task liên tục, chuyển chat có chấm cam và duyệt khi thu nhỏ. Có thể **Bỏ chọn tất cả** hoặc chỉnh từng mục trước khi bấm **Đặt hẹn**. Chỉ chọn những quyền phù hợp với các dự án tin cậy.
 - Đã thử chọn, bỏ chọn, chỉnh từng mục và xác nhận trên cửa sổ hẹn giờ Windows. Gói macOS giữ nguyên.
 
 - Khi đang tự duyệt, chọn **Hẹn tắt**, nhập số phút hoặc chọn nhanh 5, 15, 30, 60 phút. Hết giờ RMH dừng mọi chế độ tự duyệt và tiếp tục chạy nền. Thao tác đã gửi trước đó vẫn có thể hoàn tất.
@@ -24,7 +27,7 @@
 - Đóng cửa sổ vẫn chạy nền. Thoát hẳn hoặc khởi động lại sẽ hủy lịch. Nếu đến giờ khi đang khóa Windows, RMH chờ mở khóa. Các quyền bật lại chỉ áp dụng trong phiên này. Chỉ chọn công cụ cho dự án tin cậy vì lệnh có thể sửa, xóa hoặc gửi dữ liệu.
 - Đã thử bằng đồng hồ mô phỏng. Gói macOS giữ nguyên, chưa có hẹn giờ.
 
-- Thêm **WebFetch** vào **Bật tất cả** (7 chế độ). Có thể bật riêng trong Tùy chọn. WebFetch cho phép truy cập URL, kể cả địa chỉ có thông tin riêng tư. Chỉ bật trong dự án tin cậy.
+- Thêm **WebFetch** vào **Bật tất cả** (8 chế độ). Có thể bật riêng trong Tùy chọn. WebFetch cho phép truy cập URL, kể cả địa chỉ có thông tin riêng tư. Chỉ bật trong dự án tin cậy.
 - Đã kiểm thử hai thẻ WebFetch cùng lúc trên giao diện mô phỏng. RMH chọn Cho phép từng lần và bỏ qua WebSearch khi chế độ đó tắt.
 - Chuyển chat vẫn là tính năng thử nghiệm, không có thay đổi trong bản này. Gói macOS giữ nguyên và cập nhật thủ công.
 

@@ -2,7 +2,7 @@ using System;
 using System.Windows.Forms;
 using System.Threading.Tasks;
 partial class Helper {
- internal void EnableFetch(){SetAll(true);if(!fetchOn||!modes.Text.Contains("7/7"))throw new Exception("all");SetAll(false);if(fetchOn)throw new Exception("off");fetchOn=true;if(IdleForUpdate())throw new Exception("idle");}
+ internal void EnableFetch(){SetAll(true);if(!fetchOn||!modes.Text.Contains("8/8"))throw new Exception("all");SetAll(false);if(fetchOn)throw new Exception("off");fetchOn=true;if(IdleForUpdate())throw new Exception("idle");}
  internal static IntPtr fixtureHandle; internal string FixtureScan(int mode){return Scan(mode==0?0:-1);}
 }
 class FetchTests {
